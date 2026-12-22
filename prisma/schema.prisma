@@ -1,0 +1,502 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  BUSINESS_ADMIN
+  OPERATIONS_MANAGER
+  OPERATIONS_STAFF
+}
+
+enum AccountStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentType {
+  COD
+  PREPAID
+}
+
+enum ShipmentStatus {
+  CREATED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  FAILED_ATTEMPT
+  IN_RECOVERY
+  RECOVERED
+  DELIVERED
+  ESCALATED
+  RTO_CONFIRMED
+  CANCELLED
+}
+
+enum NdrReasonCategory {
+  CUSTOMER_UNAVAILABLE
+  INCORRECT_ADDRESS
+  MISSING_LANDMARK
+  CUSTOMER_REFUSED
+  ORDER_NOT_PLACED
+  OTHER
+}
+
+enum NdrStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  ESCALATED
+  CLOSED_RTO
+  INELIGIBLE
+}
+
+enum ConversationStatus {
+  AI_ACTIVE
+  HUMAN_TAKEOVER
+  RESOLVED
+  CLOSED
+  OPTED_OUT
+}
+
+enum MessageSenderType {
+  AI
+  CUSTOMER
+  OPERATOR
+  SYSTEM
+}
+
+enum RecoveryActionType {
+  RESCHEDULE
+  ADDRESS_CORRECTION
+  LANDMARK_COLLECTION
+  PINCODE_VERIFICATION
+  PREPAID_CONVERSION
+  HUMAN_ESCALATION
+  REFUSAL_RECORDED
+  OPT_OUT
+}
+
+enum RecoveryOutcome {
+  PENDING
+  SUCCESS
+  FAILED
+  ESCALATED
+  CANCELLED
+}
+
+enum IntegrationProvider {
+  WHATSAPP_META
+  DELHIVERY
+  SHIPROCKET
+  BLUEDART
+  XPRESSBEES
+  ECOM_EXPRESS
+  CUSTOM_TMS
+}
+
+enum IntegrationStatus {
+  NOT_CONFIGURED
+  CONNECTED
+  SYNC_DELAYED
+  ERROR
+  DISCONNECTED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String?
+  fullName      String
+  googleSub     String?       @unique
+  emailVerified Boolean       @default(false)
+  status        AccountStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  sessions            Session[]
+  memberships         BusinessMembership[]
+  passwordResetTokens PasswordResetToken[]
+  sentMessages        Message[]            @relation("OperatorMessages")
+  auditEvents         AuditEvent[]
+  supportRequests     SupportRequest[]
+  invitationsSent     Invitation[]         @relation("InvitedBy")
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Business {
+  id                 String           @id @default(cuid())
+  name               String
+  slug               String           @unique
+  website            String?
+  contactEmail       String?
+  contactPhone       String?
+  address            String?
+  industry           String?
+  monthlyOrderVolume String?
+  currency           String           @default("INR")
+  timezone           String           @default("Asia/Kolkata")
+  dateFormat         String           @default("DD/MM/YYYY")
+  onboardingStatus   OnboardingStatus @default(NOT_STARTED)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  settings           BusinessSettings?
+  onboardingRecord   OnboardingRecord?
+  memberships        BusinessMembership[]
+  invitations        Invitation[]
+  customers          Customer[]
+  shipments          Shipment[]
+  ndrRecords         NdrRecord[]
+  conversations      Conversation[]
+  recoveryCases      RecoveryCase[]
+  integrations       IntegrationConfig[]
+  webhookEvents      WebhookEvent[]
+  notifications      Notification[]
+  supportRequests    SupportRequest[]
+  auditEvents        AuditEvent[]
+}
+
+model BusinessSettings {
+  id                        String   @id @default(cuid())
+  businessId                String   @unique
+  aiAgentName               String   @default("RESQ Recovery Assistant")
+  aiEnabled                 Boolean  @default(false)
+  defaultLanguage           String   @default("en")
+  supportedLanguages        String[] @default(["en", "hi", "hinglish", "ta"])
+  communicationTone         String   @default("professional")
+  allowReschedule           Boolean  @default(true)
+  allowAddressCorrection    Boolean  @default(true)
+  allowLandmarkCollection   Boolean  @default(true)
+  allowPrepaidConversion    Boolean  @default(false)
+  maxReminders              Int      @default(1)
+  messageSignature          String?
+  brandPrimaryColor         String   @default("#263B36")
+  brandAccentColor          String   @default("#B66B4E")
+  notifyNdrAlerts           Boolean  @default(true)
+  notifyTakeoverRequests    Boolean  @default(true)
+  notifyRecoverySuccess     Boolean  @default(true)
+  notifyIntegrationErrors   Boolean  @default(true)
+  notifyDailySummary        Boolean  @default(true)
+  updatedAt                 DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model OnboardingRecord {
+  id            String           @id @default(cuid())
+  businessId    String           @unique
+  currentStep   Int              @default(1)
+  completedSteps Int[]           @default([])
+  payload       Json             @default("{}")
+  status        OnboardingStatus @default(IN_PROGRESS)
+  completedAt   DateTime?
+  updatedAt     DateTime         @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model BusinessMembership {
+  id         String        @id @default(cuid())
+  businessId String
+  userId     String
+  role       UserRole      @default(OPERATIONS_STAFF)
+  status     AccountStatus @default(ACTIVE)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String    @id @default(cuid())
+  businessId  String
+  email       String
+  role        UserRole  @default(OPERATIONS_STAFF)
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invitedBy User     @relation("InvitedBy", fields: [invitedById], references: [id])
+
+  @@index([businessId, email])
+}
+
+model Customer {
+  id                String   @id @default(cuid())
+  businessId        String
+  fullName          String
+  phoneMasked       String
+  phoneHash         String
+  preferredLanguage String   @default("en")
+  optedOut          Boolean  @default(false)
+  optedOutAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipments     Shipment[]
+  conversations Conversation[]
+
+  @@unique([businessId, phoneHash])
+  @@index([businessId])
+}
+
+model Shipment {
+  id              String         @id @default(cuid())
+  businessId      String
+  customerId      String
+  awbNumber       String
+  orderId         String
+  courier         String
+  paymentType     PaymentType    @default(COD)
+  orderValue      Decimal?       @db.Decimal(10, 2)
+  addressLine     String
+  pincode         String
+  deliveryAttempts Int           @default(0)
+  status          ShipmentStatus @default(CREATED)
+  source          String         @default("api")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  business      Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  events        ShipmentEvent[]
+  ndrRecords    NdrRecord[]
+  conversations Conversation[]
+  recoveryCases RecoveryCase[]
+
+  @@unique([businessId, awbNumber])
+  @@index([businessId, status])
+  @@index([businessId, orderId])
+}
+
+model ShipmentEvent {
+  id          String   @id @default(cuid())
+  shipmentId  String
+  eventType   String
+  actorType   String
+  actorId     String?
+  description String
+  metadata    Json?
+  occurredAt  DateTime @default(now())
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, occurredAt])
+}
+
+model NdrRecord {
+  id              String            @id @default(cuid())
+  businessId      String
+  shipmentId      String
+  externalEventId String?
+  reasonCategory  NdrReasonCategory @default(OTHER)
+  rawReason       String
+  attemptNumber   Int
+  eligible        Boolean           @default(true)
+  ineligibleReason String?
+  status          NdrStatus         @default(OPEN)
+  detectedAt      DateTime          @default(now())
+  resolvedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipment      Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  recoveryCases RecoveryCase[]
+
+  @@unique([businessId, externalEventId])
+  @@index([businessId, status])
+  @@index([businessId, reasonCategory])
+}
+
+model Conversation {
+  id                 String             @id @default(cuid())
+  businessId         String
+  shipmentId         String
+  customerId         String
+  language           String             @default("en")
+  status             ConversationStatus @default(AI_ACTIVE)
+  escalationReason   String?
+  assignedOperatorId String?
+  lastMessageAt      DateTime           @default(now())
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipment Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  customer Customer  @relation(fields: [customerId], references: [id])
+  messages Message[]
+
+  @@index([businessId, status])
+  @@index([shipmentId])
+}
+
+model Message {
+  id             String            @id @default(cuid())
+  conversationId String
+  senderType     MessageSenderType
+  operatorId     String?
+  body           String
+  isInternalNote Boolean           @default(false)
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  operator     User?        @relation("OperatorMessages", fields: [operatorId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+model RecoveryCase {
+  id              String             @id @default(cuid())
+  businessId      String
+  shipmentId      String
+  ndrRecordId     String
+  idempotencyKey  String             @unique
+  detectedIntent  String?
+  extractedData   Json?
+  proposedAction  RecoveryActionType?
+  outcome         RecoveryOutcome    @default(PENDING)
+  tmsConfirmed    Boolean            @default(false)
+  tmsReferenceId  String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  resolvedAt      DateTime?
+
+  business  Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipment  Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  ndrRecord NdrRecord @relation(fields: [ndrRecordId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, outcome])
+}
+
+model IntegrationConfig {
+  id             String              @id @default(cuid())
+  businessId     String
+  provider       IntegrationProvider
+  displayName    String
+  status         IntegrationStatus   @default(NOT_CONFIGURED)
+  accountRef     String?
+  lastSyncAt     DateTime?
+  lastError      String?
+  configMetadata Json?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, provider])
+}
+
+model WebhookEvent {
+  id              String              @id @default(cuid())
+  businessId      String?
+  provider        IntegrationProvider
+  externalEventId String
+  signatureValid  Boolean             @default(false)
+  payload         Json
+  processedAt     DateTime?
+  error           String?
+  receivedAt      DateTime            @default(now())
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalEventId])
+  @@index([receivedAt])
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  businessId String
+  title      String
+  message    String
+  severity   String   @default("info")
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, read])
+}
+
+model SupportRequest {
+  id         String   @id @default(cuid())
+  businessId String?
+  userId     String?
+  name       String
+  email      String
+  subject    String
+  message    String
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  businessId  String?
+  actorId     String?
+  actorType   String
+  actionType  String
+  shipmentRef String?
+  outcome     String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  actor    User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@index([actionType])
+}

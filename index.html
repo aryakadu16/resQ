@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RESQ — Rescue. Resolve. Deliver.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --olive: #263B36;
+      --olive-dark: #1B2B27;
+      --olive-soft: #314A44;
+      --sand: #D8BFA0;
+      --sand-light: #EAE0D2;
+      --ivory: #F4EBDD;
+      --ivory-card: #FAF6F0;
+      --ivory-pure: #FFFCF8;
+      --terracotta: #B66B4E;
+      --terracotta-dark: #9B563B;
+      --text: #1F2E2A;
+      --muted: #556661;
+      --border: #DFCEB7;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --serif: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body {
+      font-family: var(--sans);
+      background: var(--ivory);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .editorial-italic { font-family: var(--serif); font-style: italic; font-weight: 500; letter-spacing: 0.01em; }
+    .hidden { display: none !important; }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed; inset: 0; z-index: 9999; background: var(--ivory);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #loading-screen.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    .load-wordmark { font-size: 2rem; font-weight: 700; letter-spacing: 0.14em; color: var(--olive); }
+    .load-tagline { font-family: var(--serif); font-style: italic; font-size: 1.15rem; color: var(--olive); margin-top: 0.25rem; }
+    .load-bar-wrap { width: 220px; height: 4px; border-radius: 999px; border: 1px solid var(--sand); overflow: hidden; margin-top: 1.5rem; background: var(--ivory-pure); }
+    .load-bar { height: 100%; width: 0%; background: var(--terracotta); transition: width 0.25s ease; }
+    .load-msg { font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; }
+    .load-skip { position: absolute; bottom: 28px; font-size: 0.78rem; color: var(--muted); border-bottom: 1px solid var(--sand); padding-bottom: 2px; }
+
+    /* Brand */
+    .brand-lockup { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .brand-box { width: 32px; height: 32px; border-radius: 8px; background: var(--ivory-card); border: 1px solid var(--sand); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand-word { font-size: 1.02rem; font-weight: 700; letter-spacing: 0.08em; color: var(--olive); }
+    .brand-word.light { color: var(--ivory); }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.62rem 1.15rem; border-radius: var(--radius-sm); font-size: 0.875rem; font-weight: 600; transition: background 0.18s, border-color 0.18s, color 0.18s; white-space: nowrap; }
+    .btn-primary { background: var(--terracotta); color: #fff; }
+    .btn-primary:hover { background: var(--terracotta-dark); }
+    .btn-outline { background: transparent; color: var(--olive); border: 1px solid var(--olive); }
+    .btn-outline:hover { background: var(--olive); color: var(--ivory); }
+    .btn-soft { background: var(--ivory-card); color: var(--olive); border: 1px solid var(--border); }
+    .btn-soft:hover { border-color: var(--olive); }
+    .btn-sm { padding: 0.45rem 0.8rem; font-size: 0.8rem; }
+
+    /* Public Header & Sections */
+    .pub-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 40;
+  background: rgba(244, 235, 221, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sand);
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+.pub-header.scrolled {
+  background: rgba(244, 235, 221, 0.99);
+  box-shadow: 0 6px 20px rgba(38, 59, 54, 0.1);
+}
+#view-public main {
+  padding-top: 64px;
+}
+.pub-section {
+  scroll-margin-top: 76px;
+}
+    .pub-nav-inner { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .pub-links { display: flex; align-items: center; gap: 1.4rem; font-size: 0.875rem; font-weight: 500; }
+    .pub-links a:hover { color: var(--terracotta); }
+    .pub-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .pub-mobile-toggle.hamburger-btn { display: none; padding: 0.35rem; color: var(--olive); }
+
+    .pub-section { max-width: 1200px; margin: 0 auto; padding: 4.5rem 1.25rem; }
+    .pub-hero { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 3rem; align-items: center; padding-top: 3.5rem; padding-bottom: 3rem; }
+    .hero-title { font-family: var(--serif); font-size: clamp(2.4rem, 4.4vw, 3.8rem); line-height: 1.08; font-weight: 600; color: var(--olive); word-break: break-word; }
+    .hero-sub { font-size: 1.02rem; color: var(--muted); margin-top: 1.15rem; max-width: 520px; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.65rem; }
+    .hero-visual { background: var(--ivory-card); border: 1px solid var(--sand); border-radius: 16px; padding: 1.5rem; }
+    .trust-strip { max-width: 1200px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--sand); border-bottom: 1px solid var(--sand); display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; text-align: center; }
+    .trust-strip strong { color: var(--olive); font-size: 1rem; display: block; }
+    .trust-strip span { font-size: 0.8rem; color: var(--muted); }
+
+    .section-eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 0.45rem; }
+    .section-heading { font-family: var(--serif); font-size: clamp(1.9rem, 3vw, 2.6rem); color: var(--olive); line-height: 1.15; margin-bottom: 0.75rem; }
+    .card { background: var(--ivory-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .step-badge { display: inline-flex; width: 26px; height: 26px; border-radius: 999px; background: var(--terracotta); color: #fff; font-size: 0.78rem; font-weight: 700; align-items: center; justify-content: center; margin-bottom: 0.6rem; }
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Auth Views */
+    .auth-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--ivory); }
+    .auth-top { padding: 0.9rem 1.5rem; border-bottom: 1px solid var(--sand); display: flex; align-items: center; justify-content: space-between; }
+    .auth-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .auth-card { width: 100%; max-width: 430px; background: var(--ivory-card); border: 1px solid var(--sand); border-radius: 16px; padding: 2rem; }
+    .form-group { margin-bottom: 0.9rem; }
+    .form-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--olive); margin-bottom: 0.35rem; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--sand); background: var(--ivory-pure); font-size: 0.875rem; color: var(--text); outline: none; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--olive); }
+    .input-wrap { position: relative; }
+    .eye-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.8rem; padding: 2px 4px; }
+    .strength-bar { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 0.35rem; }
+    .strength-fill { height: 100%; width: 0%; background: var(--terracotta); transition: width 0.2s, background 0.2s; }
+    .form-error { font-size: 0.75rem; color: #A63A2B; margin-top: 0.25rem; display: none; }
+    .form-error.show { display: block; }
+    .divider-or { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; font-size: 0.76rem; color: var(--muted); }
+    .divider-or::before, .divider-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Onboarding */
+    .onboard-steps { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 1.25rem; }
+    .onboard-pill { padding: 0.4rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border); background: var(--ivory-pure); color: var(--muted); white-space: nowrap; }
+    .onboard-pill.active { background: var(--terracotta); color: #fff; border-color: var(--terracotta); }
+    .onboard-pill.done { background: var(--olive); color: var(--ivory); border-color: var(--olive); }
+
+    /* Dashboard Shell */
+    #view-dashboard { display: flex; align-items: flex-start; background: var(--ivory); }
+    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 0.75rem 0.85rem; overflow: hidden; }
+    .dash-nav { flex: 1; display: flex; flex-direction: column; gap: 0.48rem; margin-top: 0.65rem; }
+    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; color: var(--sand); text-transform: uppercase; padding: 0 0.55rem; margin-bottom: 0.15rem; }
+    .nav-group-items { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0.55rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }.nav-item:hover { background: var(--olive-soft); color: #fff; }
+    .nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
+    .dash-profile { border-top: 1px solid rgba(216, 191, 160, 0.22); padding-top: 0.65rem; margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--sand); color: var(--olive); font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(38, 59, 54, 0.15); }
+
+    /* Mobile Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(27, 43, 39, 0.55); z-index: 90; display: none; }
+    .drawer-backdrop.open { display: block; }
+    .mobile-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 285px; max-width: 85vw; background: var(--olive); color: var(--ivory); z-index: 100; transform: translateX(-100%); transition: transform 0.24s ease; display: flex; flex-direction: column; padding: 1rem; overflow-y: auto; }
+    .mobile-drawer.open { transform: translateX(0); }
+    .mobile-drawer .nav-item { font-size: 0.88rem; padding: 0.52rem 0.65rem; }
+
+    /* Main Workspace */
+    .dash-main { flex: 1; min-width: 0; margin-left: 256px; padding: 1.15rem 1.5rem 2.25rem; }
+
+    /* Persistent Mobile Top Bar */
+    .mobile-persistent-bar { display: none; position: sticky; top: 0; z-index: 50; background: rgba(244, 235, 221, 0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand); padding: 0.65rem 0.9rem; align-items: center; gap: 0.65rem; }
+    .m-search-pill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 999px; padding: 0.44rem 0.85rem; margin: 0 0.2rem; }
+    .m-search-pill svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
+    .m-search-pill input { width: 100%; border: none; background: transparent; outline: none; font-size: 0.84rem; color: var(--text); }
+    .icon-circle-btn { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--sand); background: var(--ivory-pure); color: var(--olive); display: inline-flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+    .unread-dot { position: absolute; top: 4px; right: 5px; width: 8px; height: 8px; border-radius: 999px; background: var(--terracotta); border: 1.5px solid var(--ivory-pure); }
+    .hamburger-btn { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--sand); background: var(--ivory-card); color: var(--olive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* Dashboard Header */
+    .dash-header { padding-bottom: 1rem; border-bottom: 1px solid var(--sand); margin-bottom: 1.25rem; }
+    .dash-header-desktop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .dash-mobile-sub { display: none; flex-direction: column; gap: 0.6rem; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+    .badge-demo { background: var(--sand-light); color: var(--olive); border: 1px solid var(--sand); }
+    .badge-ok { background: #DCEBE4; color: #1E4D3A; }
+    .badge-warn { background: #F5E6D3; color: #7E4520; }
+    .badge-err { background: #F4DCD8; color: #8A2C20; }
+    .badge-neutral { background: #E9E2D8; color: var(--olive); }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 1.25rem; }
+    .kpi-card { background: var(--ivory-pure); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+    .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--olive); }
+    .kpi-val { font-size: 1.5rem; font-weight: 700; color: var(--olive); margin: 0.22rem 0; line-height: 1.15; }
+    .kpi-meta { font-size: 0.74rem; color: var(--muted); }
+
+    /* Charts & Tables */
+    .chart-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 680px; }
+    th { text-align: left; padding: 0.65rem 0.75rem; font-size: 0.73rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--sand); background: var(--ivory); }
+    td { padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+
+    /* Mobile shipment cards */
+    .mobile-cards { display: none; flex-direction: column; gap: 0.75rem; }
+    .ship-card { background: var(--ivory-pure); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.95rem; display: flex; flex-direction: column; gap: 0.45rem; }
+
+    /* Cookie Banner */
+    #cookie-banner { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 60; max-width: 680px; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: var(--radius); padding: 1rem 1.15rem; box-shadow: 0 12px 30px rgba(38, 59, 54, 0.14); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; }
+
+    /* Floating RESQ Assistant */
+    #assistant-launcher { position: fixed; right: 20px; bottom: 20px; z-index: 70; width: 50px; height: 50px; border-radius: 999px; background: var(--olive); border: 2px solid var(--sand); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(38, 59, 54, 0.28); }
+    #assistant-panel { position: fixed; right: 20px; bottom: 80px; z-index: 70; width: 320px; max-width: calc(100vw - 32px); background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 14px; overflow: hidden; box-shadow: 0 14px 36px rgba(38, 59, 54, 0.22); display: flex; flex-direction: column; }
+    .assist-head { background: var(--olive); color: var(--ivory); padding: 0.75rem 0.9rem; display: flex; align-items: center; justify-content: space-between; }
+    .assist-body { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; max-height: 260px; overflow-y: auto; }
+    .assist-msg { padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.8rem; line-height: 1.4; }
+    .assist-msg.bot { background: var(--ivory); color: var(--text); align-self: flex-start; border: 1px solid var(--border); }
+    .assist-msg.user { background: var(--sand-light); color: var(--olive); align-self: flex-end; }
+    .assist-foot { display: flex; gap: 0.4rem; padding: 0.65rem; border-top: 1px solid var(--border); }
+
+    /* Modal & Toast */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(27, 43, 39, 0.55); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-box { width: 100%; max-width: 460px; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 14px; padding: 1.5rem; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--olive); color: var(--ivory); padding: 0.6rem 1.1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 500; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    #toast.show { opacity: 1; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .dash-sidebar { display: none; }
+      #view-dashboard { flex-direction: column; }
+      .mobile-persistent-bar { display: flex; width: 100%; }
+      .dash-main { width: 100%; margin-left: 0; padding: 0.9rem 1rem 2.25rem; }
+      .dash-header-desktop { display: none; }
+      .dash-mobile-sub { display: flex; }
+      .chart-grid { grid-template-columns: 1fr; }
+      .pub-hero { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; }
+    }
+    @media (max-width: 820px) {
+  .pub-links, .pub-actions { display: none; }
+  .pub-mobile-toggle.hamburger-btn { display: inline-flex; }
+      .grid-3, .grid-4, .trust-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
+      .kpi-card { padding: 0.78rem; }
+      .kpi-val { font-size: 1.25rem; }
+      .desktop-table-wrap { display: none; }
+      .mobile-cards { display: flex; }
+      .pub-section { padding: 3rem 1rem; }
+    }
+    @media (max-width: 390px) {
+      .grid-3, .grid-4, .trust-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <div class="load-wordmark">RESQ</div>
+    <div class="load-tagline">Rescue. Resolve. Deliver.</div>
+    <div class="load-bar-wrap"><div class="load-bar" id="load-bar"></div></div>
+    <div class="load-msg">Preparing your experience...</div>
+    <button class="load-skip" onclick="hideLoader()">Skip</button>
+  </div>
+
+  <!-- PUBLIC WEBSITE -->
+  <div id="view-public" class="hidden">
+    <header class="pub-header">
+      <div class="pub-nav-inner">
+        <a href="#home" class="brand-lockup">
+          <span class="brand-box" data-logo-slot="dark"></span>
+          <span class="brand-word">RESQ</span>
+        </a>
+        <nav class="pub-links">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#features">Features</a>
+          <a href="#faqs">FAQs</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div class="pub-actions">
+          <button class="btn btn-sm" onclick="showView('signin')">Sign In</button>
+          <button class="btn btn-primary btn-sm" onclick="showView('signup')">Get Started</button>
+        </div>
+        <button class="pub-mobile-toggle hamburger-btn" aria-label="Open menu" onclick="togglePubMenu()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+      <div id="pub-mobile-menu" class="hidden" style="border-top:1px solid var(--sand);padding:0.75rem 1.25rem;background:var(--ivory);">
+        <div style="display:flex;flex-direction:column;gap:0.65rem;font-size:0.9rem;">
+          <a href="#home" onclick="togglePubMenu()">Home</a>
+          <a href="#about" onclick="togglePubMenu()">About</a>
+          <a href="#how-it-works" onclick="togglePubMenu()">How It Works</a>
+          <a href="#features" onclick="togglePubMenu()">Features</a>
+          <a href="#faqs" onclick="togglePubMenu()">FAQs</a>
+          <a href="#contact" onclick="togglePubMenu()">Contact</a>
+          <div style="display:flex;gap:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);">
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="togglePubMenu();showView('signin')">Sign In</button>
+            <button class="btn btn-primary btn-sm" style="flex:1" onclick="togglePubMenu();showView('signup')">Get Started</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="home" class="pub-section pub-hero">
+        <div>
+          <div class="section-eyebrow">Enterprise Delivery Recovery</div>
+          <h1 class="hero-title">Recover Failed Deliveries with <span class="editorial-italic">Intelligent Resolution</span></h1>
+          <p class="hero-sub">Automate delivery exceptions, rescue failed shipments, and reduce RTO losses for D2C brands through human-centred AI conversations.</p>
+          <div class="hero-ctas">
+            <button class="btn btn-primary" onclick="showView('signup')">Get Started</button>
+            <a href="#how-it-works" class="btn btn-outline">How It Works</a>
+          </div>
+        </div>
+       <div class="hero-visual">
+          <div style="font-size:0.74rem;font-weight:700;color:var(--terracotta);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.75rem;">Live Recovery Loop (Simulated)</div>
+          <svg viewBox="0 0 380 185" style="width:100%;height:auto;display:block;margin-bottom:0.75rem;">
+            <path d="M 30 145 C 95 145, 105 55, 190 90 C 265 120, 280 35, 348 42" fill="none" stroke="#D8BFA0" stroke-width="3" stroke-dasharray="6 5"/>
+            <path d="M 30 145 C 95 145, 105 55, 190 90 C 265 120, 280 35, 348 42" fill="none" stroke="#263B36" stroke-width="2.5"/>
+            <circle cx="30" cy="145" r="8" fill="#FAF6F0" stroke="#263B36" stroke-width="3"/>
+            <text x="30" y="170" font-size="10" fill="#556661" text-anchor="middle">NDR</text>
+            <circle cx="190" cy="90" r="10" fill="#B66B4E"/>
+            <circle cx="190" cy="90" r="4" fill="#FAF6F0"/>
+            <text x="190" y="116" font-size="10" fill="#263B36" font-weight="600" text-anchor="middle">AI Chat</text>
+            <circle cx="348" cy="42" r="10" fill="#263B36"/>
+            <text x="328" y="24" font-size="10" fill="#263B36" font-weight="600" text-anchor="middle">Reconnected</text>
+          </svg>
+          <div style="background:var(--olive);color:var(--ivory);padding:0.65rem 0.85rem;border-radius:10px;font-size:0.82rem;margin-bottom:0.55rem;">
+            <strong>RESQ AI:</strong> Hi Sarah, courier couldn't reach you at Block 4. Can we reschedule or add a landmark?
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0.55rem 0.8rem;border:1px solid var(--sand);border-radius:10px;background:var(--ivory-pure);font-size:0.78rem;">
+            <span style="font-weight:600;color:var(--olive);">Destination Reconnected</span>
+            <span class="badge badge-ok">Courier Synced</span>
+          </div>
+        </div>
+
+      </section>
+
+      <div class="trust-strip">
+        <div><strong>~94%</strong><span>Recovery Rate (Demo)</span></div>
+        <div><strong>~45%</strong><span>RTO Reduction</span></div>
+        <div><strong>15M+</strong><span>Shipments Monitored</span></div>
+        <div><strong>24/7</strong><span>AI Resolution</span></div>
+      </div>
+
+      <section id="about" class="pub-section reveal">
+        <div class="section-eyebrow">Our Mission</div>
+        <h2 class="section-heading">About <span class="editorial-italic">RESQ</span></h2>
+        <p style="max-width:680px;color:var(--muted);margin-bottom:1.75rem;">Purpose-built to help D2C brands eliminate failed deliveries and turn costly return-to-origin (RTO) exceptions into successful handovers.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:var(--olive);margin-bottom:0.4rem;">Human-Centred AI Recovery</h3>
+            <p style="font-size:0.9rem;color:var(--muted);">Blends intelligent routing with calm, empathetic multilingual conversations across WhatsApp and secure web chat links.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--olive);margin-bottom:0.4rem;">Solving RTO Losses</h3>
+            <p style="font-size:0.9rem;color:var(--muted);">Intercepts delivery failures the moment an NDR event arrives—capturing landmarks, rescheduling slots, and validating pincodes before parcels reverse course.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="pub-section reveal">
+        <div class="section-eyebrow">The Workflow</div>
+        <h2 class="section-heading">How It <span class="editorial-italic">Works</span></h2>
+        <div class="grid-4" style="margin-top:1.5rem;">
+          <div class="card"><span class="step-badge">1</span><h4 style="color:var(--olive)">Delivery fails</h4><p style="font-size:0.83rem;color:var(--muted)">A carrier marks an attempt unsuccessful.</p></div>
+          <div class="card"><span class="step-badge">2</span><h4 style="color:var(--olive)">NDR received</h4><p style="font-size:0.83rem;color:var(--muted)">RESQ captures the NDR event immediately.</p></div>
+          <div class="card"><span class="step-badge">3</span><h4 style="color:var(--olive)">AI contacts buyer</h4><p style="font-size:0.83rem;color:var(--muted)">Outreach begins in the customer's language.</p></div>
+          <div class="card"><span class="step-badge">4</span><h4 style="color:var(--olive)">Issue understood</h4><p style="font-size:0.83rem;color:var(--muted)">Intent, refusal, or address gaps are detected.</p></div>
+          <div class="card"><span class="step-badge">5</span><h4 style="color:var(--olive)">Details collected</h4><p style="font-size:0.83rem;color:var(--muted)">Landmark, pincode, or new slot verified.</p></div>
+          <div class="card"><span class="step-badge">6</span><h4 style="color:var(--olive)">System update</h4><p style="font-size:0.83rem;color:var(--muted)">RESQ requests the courier TMS update.</p></div>
+          <div class="card"><span class="step-badge">7</span><h4 style="color:var(--olive)">Outcome tracked</h4><p style="font-size:0.83rem;color:var(--muted)">Full audit trail synced to your timeline.</p></div>
+        </div>
+      </section>
+
+      <section id="features" class="pub-section reveal">
+        <div class="section-eyebrow">Capabilities</div>
+        <h2 class="section-heading">Platform <span class="editorial-italic">Features</span></h2>
+        <div class="grid-4" style="margin-top:1.5rem;">
+          <div class="card"><h4 style="color:var(--olive)">AI Conversations</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">Context-aware recovery threads.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Multilingual Support</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">English, Hindi, Hinglish & Tamil.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">NDR Management</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">Prioritised exception queues.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Automated Recovery</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">Reschedule, landmark & prepaid.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Recovery Timelines</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">End-to-end event audit logs.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Analytics & Reports</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">RTO savings & language insights.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Human Takeover</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">Instant pause for urgent cases.</p></div>
+          <div class="card"><h4 style="color:var(--olive)">Business Integrations</h4><p style="font-size:0.83rem;color:var(--muted);margin-top:0.3rem;">WhatsApp Business & TMS ready.</p></div>
+        </div>
+      </section>
+
+      <section id="faqs" class="pub-section reveal">
+        <div class="section-eyebrow">Answers</div>
+        <h2 class="section-heading">Frequently Asked <span class="editorial-italic">Questions</span></h2>
+        <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:1.25rem;max-width:820px;">
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>1. What is RESQ?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">RESQ is an intelligent delivery recovery platform that helps businesses reduce failed deliveries and prevent avoidable Return to Origin (RTO).</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>2. What is NDR in delivery management?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">NDR (Non-Delivery Report) is generated when a delivery attempt is unsuccessful. It records the failure and helps initiate the next recovery action.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>3. How does RESQ help reduce RTO?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">RESQ helps businesses contact customers, understand why a delivery failed, coordinate suitable recovery actions, and improve the chances of successful delivery.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>4. How does the RESQ AI Customer Assistant work?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">It communicates with customers, understands their delivery concerns and preferences, and guides them towards appropriate resolution options.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>5. Can customers choose how they want to resolve a failed delivery?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">Yes. Customers can communicate their preferences, such as requesting another delivery attempt or discussing an appropriate alternative, subject to the business's delivery policies.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>6. Does RESQ support human intervention?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">Yes. Cases requiring manual attention can be escalated to the business's operations team for review and resolution.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>7. Who can use RESQ?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">RESQ is designed for businesses managing deliveries, operations teams handling NDR cases, and delivery partners involved in fulfilment.</p>
+          </div>
+          <div class="card">
+            <button style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:600;color:var(--olive);text-align:left;" aria-expanded="false" onclick="toggleFaq(this)">
+              <span>8. Can RESQ integrate with existing delivery management systems?</span><span class="faq-ind">+</span>
+            </button>
+            <p class="hidden" style="font-size:0.88rem;color:var(--muted);margin-top:0.6rem;line-height:1.55;">RESQ is designed to work with Transport Management Systems (TMS) and delivery workflows, helping businesses coordinate recovery actions and maintain delivery information.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="pub-section reveal">
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="section-eyebrow">Contact</div>
+            <h2 class="section-heading">Get in <span class="editorial-italic">Touch</span></h2>
+            <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.25rem;">Reach out to discuss enterprise onboarding, carrier integrations, or a guided walkthrough.</p>
+            <div class="card" style="display:flex;flex-direction:column;gap:0.65rem;font-size:0.87rem;">
+              <div><strong>Business Email:</strong> [Configurable Support Email]</div>
+              <div><strong>Office Location:</strong> [Configurable Enterprise Address]</div>
+              <div><strong>Hours:</strong> [Configurable Support Window]</div>
+            </div>
+          </div>
+          <form class="card" onsubmit="handleContact(event)">
+            <div class="form-group"><label class="form-label">Name</label><input class="form-input" required placeholder="Your name" /></div>
+            <div class="form-group"><label class="form-label">Business email</label><input class="form-input" type="email" required placeholder="name@company.com" /></div>
+            <div class="form-group"><label class="form-label">Company</label><input class="form-input" required placeholder="Company name" /></div>
+            <div class="form-group"><label class="form-label">Subject</label><input class="form-input" required placeholder="How can we help?" /></div>
+            <div class="form-group"><label class="form-label">Message</label><textarea class="form-textarea" rows="3" required placeholder="Tell us about your order volume..."></textarea></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Send message</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer style="border-top:1px solid var(--sand);padding:2rem 1.25rem;text-align:center;">
+      <div class="brand-lockup" style="margin-bottom:0.4rem;">
+        <span class="brand-box" data-logo-slot="dark"></span>
+        <span class="brand-word">RESQ</span>
+      </div>
+      <div class="editorial-italic" style="color:var(--olive);font-size:1rem;">Rescue. Resolve. Deliver.</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:0.65rem;">Privacy Policy · Terms of Service · Frontend Demonstration</div>
+    </footer>
+  </div>
+
+  <!-- SIGN IN -->
+  <div id="view-signin" class="auth-shell hidden">
+    <div class="auth-top">
+      <button class="brand-lockup" onclick="showView('public')">
+        <span class="brand-box" data-logo-slot="dark"></span>
+        <span class="brand-word">RESQ</span>
+      </button>
+      <button class="btn btn-sm" onclick="showView('public')">← Home</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-card">
+        <h2 style="font-family:var(--serif);font-size:2rem;color:var(--olive);text-align:center;">Sign in to RESQ</h2>
+        <p class="editorial-italic" style="text-align:center;color:var(--muted);margin-bottom:1.25rem;font-size:1rem;">Your delivery recovery workspace, calmly automated.</p>
+
+        <button class="btn btn-soft" style="width:100%;background:#fff;" onclick="beginGoogleOAuth()">
+         <span style="font-weight:700;color:#4285F4;">G</span> Continue with Google
+        </button>
+
+        <div class="divider-or">or continue with email</div>
+
+        <form onsubmit="handleSignIn(event)" novalidate>
+          <div class="form-group">
+            <label class="form-label">Business Email</label>
+            <input id="si-email" class="form-input" type="email" placeholder="name@company.com" />
+            <div class="form-error" id="si-email-err">Enter a valid business email.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+              <input id="si-pass" class="form-input" type="password" placeholder="Enter your password" />
+              <button type="button" class="eye-btn" onclick="togglePass('si-pass', this)">Show</button>
+            </div>
+            <div class="form-error" id="si-pass-err">Password is required (min 6 characters).</div>
+          </div>
+          <div style="text-align:right;margin-bottom:0.85rem;">
+            <button type="button" style="font-size:0.78rem;color:var(--terracotta);font-weight:600;" onclick="showView('forgot')">Forgot password?</button>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+        </form>
+
+        <div style="text-align:center;margin-top:0.9rem;">
+          <button style="font-size:0.8rem;font-weight:600;color:var(--olive);" onclick="enterDemo()">Explore Demo →</button>
+        </div>
+
+        <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem;text-align:center;">
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="showView('signup')">Create an Account</button>
+        </div>
+        <div style="text-align:center;font-size:0.7rem;color:var(--muted);margin-top:0.75rem;">Simulated Authentication — Frontend Demo Only</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD -->
+  <div id="view-forgot" class="auth-shell hidden">
+    <div class="auth-top">
+      <button class="brand-lockup" onclick="showView('public')">
+        <span class="brand-box" data-logo-slot="dark"></span>
+        <span class="brand-word">RESQ</span>
+      </button>
+      <button class="btn btn-sm" onclick="showView('signin')">← Back to Sign In</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-card">
+        <h2 style="font-family:var(--serif);font-size:1.95rem;color:var(--olive);text-align:center;">Reset your password</h2>
+        <p class="editorial-italic" style="text-align:center;color:var(--muted);margin-bottom:1.25rem;">We will send a simulated recovery link to your business email.</p>
+        <form onsubmit="handleForgot(event)">
+          <div class="form-group">
+            <label class="form-label">Business Email</label>
+            <input id="fp-email" class="form-input" type="email" required placeholder="name@company.com" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Send Recovery Link (Simulated)</button>
+        </form>
+        <div style="margin-top:0.9rem;background:var(--sand-light);border:1px solid var(--sand);border-radius:8px;padding:0.6rem 0.75rem;font-size:0.76rem;color:var(--olive);">
+          Demo Notice: No real email is sent in this frontend prototype.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE ACCOUNT -->
+  <div id="view-signup" class="auth-shell hidden">
+    <div class="auth-top">
+      <button class="brand-lockup" onclick="showView('public')">
+        <span class="brand-box" data-logo-slot="dark"></span>
+        <span class="brand-word">RESQ</span>
+      </button>
+      <button class="btn btn-sm" onclick="showView('signin')">Sign In</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-card">
+        <h2 style="font-family:var(--serif);font-size:1.95rem;color:var(--olive);text-align:center;">Create your RESQ account</h2>
+        <p class="editorial-italic" style="text-align:center;color:var(--muted);margin-bottom:1.1rem;">Set up your workspace as administrator.</p>
+        <form onsubmit="handleSignUp(event)" novalidate>
+          <div class="form-group">
+            <label class="form-label">Administrator Full Name *</label>
+            <input id="su-name" class="form-input" placeholder="e.g., Arya Kadu" />
+            <div class="form-error" id="su-name-err">Full name is required.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Business Email *</label>
+            <input id="su-email" class="form-input" type="email" placeholder="name@company.com" />
+            <div class="form-error" id="su-email-err">Enter a valid work email.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <div class="input-wrap">
+              <input id="su-pass" class="form-input" type="password" placeholder="At least 8 characters" oninput="updateStrength(this.value)" />
+              <button type="button" class="eye-btn" onclick="togglePass('su-pass', this)">Show</button>
+            </div>
+            <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+            <div class="form-error" id="su-pass-err">Password must be at least 8 characters.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password *</label>
+            <input id="su-confirm" class="form-input" type="password" placeholder="Re-enter password" />
+            <div class="form-error" id="su-confirm-err">Passwords do not match.</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;margin-bottom:0.85rem;">
+            <input id="su-terms" type="checkbox" /> I agree to the Terms and Privacy Policy
+          </label>
+          <div class="form-error" id="su-terms-err" style="margin-top:-0.5rem;margin-bottom:0.75rem;">Please accept the terms to continue.</div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Account & Start Onboarding</button>
+        </form>
+        <div style="text-align:center;margin-top:0.85rem;">
+          <button style="font-size:0.8rem;font-weight:600;color:var(--olive);" onclick="enterDemo()">Explore Demo →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-STEP ONBOARDING -->
+  <div id="view-onboarding" class="auth-shell hidden">
+    <div class="auth-top">
+      <div class="brand-lockup">
+        <span class="brand-box" data-logo-slot="dark"></span>
+        <span class="brand-word">RESQ</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <span style="font-size:0.75rem;color:var(--muted);">Autosaved</span>
+        <button class="btn btn-soft btn-sm" onclick="showView('public')">Save & Exit</button>
+      </div>
+    </div>
+    <div class="auth-body" style="align-items:flex-start;">
+      <div style="width:100%;max-width:780px;">
+        <div class="onboard-steps" id="onboard-pills"></div>
+        <div class="card" id="onboard-card"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="hidden">
+    <!-- Persistent Mobile Top Bar -->
+    <div class="mobile-persistent-bar">
+      <button class="hamburger-btn" aria-label="Open navigation menu" onclick="toggleMobileDrawer(true)">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="m-search-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="global-search-m" placeholder="Search..." oninput="handleGlobalSearch(this.value)" />
+      </div>
+      <button class="icon-circle-btn" aria-label="Notifications" onclick="navigateDash('notifications')">
+        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="unread-dot"></span>
+      </button>
+      <button class="avatar" id="top-avatar-m" title="Profile" onclick="navigateDash('settings')">AK</button>
+    </div>
+
+    <!-- Desktop Fixed Sidebar -->
+    <aside class="dash-sidebar" id="dash-sidebar-desktop"></aside>
+
+    <!-- Mobile Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleMobileDrawer(false)"></div>
+    <aside class="mobile-drawer" id="dash-sidebar-mobile"></aside>
+
+    <!-- Main Content -->
+    <main class="dash-main">
+      <header class="dash-header" id="dash-header-wrap">
+        <div class="dash-mobile-sub">
+          <div>
+            <div style="font-size:0.86rem;color:var(--olive);">Welcome back, <span class="editorial-italic" style="font-size:1rem;">Operations Team</span></div>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.15rem;">
+              <strong style="font-size:1.15rem;color:var(--olive);">Apex D2C Global</strong>
+              <span class="badge badge-demo" id="demo-badge-m">DEMO MODE</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap;">
+            <select class="form-select" style="width:auto;padding:0.42rem 0.7rem;font-size:0.8rem;" onchange="changeDateRange(this.value)">
+              <option value="30">Last 30 Days</option>
+              <option value="7">Last 7 Days</option>
+              <option value="90">Last 90 Days</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dash-header-desktop">
+          <div>
+            <div style="font-size:0.86rem;color:var(--olive);">Welcome back, <span class="editorial-italic" style="font-size:1.05rem;">Operations Team</span></div>
+            <div style="display:flex;align-items:center;gap:0.65rem;margin-top:0.15rem;">
+              <strong style="font-size:1.3rem;color:var(--olive);">Apex D2C Global</strong>
+              <span class="badge badge-demo" id="demo-badge-d">DEMO MODE — Simulated Data</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+            <input id="global-search-d" class="form-input" style="width:220px;padding:0.45rem 0.75rem;border-radius:999px;" placeholder="Search AWB, order..." oninput="handleGlobalSearch(this.value)" />
+            <select class="form-select" style="width:auto;padding:0.45rem 0.7rem;" onchange="changeDateRange(this.value)">
+              <option value="30">Last 30 Days</option>
+              <option value="7">Last 7 Days</option>
+              <option value="90">Last 90 Days</option>
+            </select>
+            <button class="icon-circle-btn" aria-label="Notifications" onclick="navigateDash('notifications')">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="unread-dot"></span>
+            </button>
+            <button class="avatar" id="top-avatar-d" title="Profile" onclick="navigateDash('settings')">AK</button>
+            <button class="btn btn-outline btn-sm" id="exit-demo-btn-d" onclick="exitDemo()">Exit Demo</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="dash-content"></div>
+    </main>
+  </div>
+
+  <!-- COOKIE CONSENT -->
+  <div id="cookie-banner" class="hidden">
+    <div style="font-size:0.82rem;color:var(--text);flex:1;min-width:220px;">
+      We use essential cookies to keep your RESQ demo preferences working locally.
+    </div>
+    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+      <button class="btn btn-soft btn-sm" onclick="setCookieChoice('decline')">Decline Cookies</button>
+      <button class="btn btn-outline btn-sm" onclick="openCookieModal()">Personalize Cookies</button>
+      <button class="btn btn-primary btn-sm" onclick="setCookieChoice('accept')">Accept Cookies</button>
+    </div>
+  </div>
+
+  <!-- FLOATING RESQ ASSISTANT -->
+  <button id="assistant-launcher" aria-label="Open RESQ Assistant" onclick="toggleAssistant()">
+    <span data-logo-slot="light"></span>
+  </button>
+  <div id="assistant-panel" class="hidden">
+    <div class="assist-head">
+      <div>
+        <div style="font-size:0.86rem;font-weight:700;">RESQ Assistant</div>
+        <div style="font-size:0.7rem;color:var(--sand);">Workspace Helper (Demo)</div>
+      </div>
+      <button style="color:var(--ivory);font-size:1.1rem;" onclick="toggleAssistant(false)">×</button>
+    </div>
+    <div class="assist-body" id="assist-body">
+      <div class="assist-msg bot">Hi! Ask me about RESQ, NDR recovery, onboarding, WhatsApp/TMS setup, or navigating the dashboard.</div>
+    </div>
+    <form class="assist-foot" onsubmit="sendAssistantMsg(event)">
+      <input id="assist-input" class="form-input" style="padding:0.42rem 0.65rem;font-size:0.8rem;" placeholder="Ask about RESQ..." />
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-root" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+
+    // Change 4000 only if your backend .env uses a different PORT.
+    const API_BASE_URL = 'http://localhost:4000/api/v1';
+
+    async function apiRequest(endpoint, options = {}) {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const message = data?.error?.message || data?.message || `Request failed (${response.status})`;
+        throw new Error(message);
+      }
+
+      return data;
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+   function safeJSONParse(raw, fallback) {
+      try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+    }
+    const ALLOWED_ROLES = new Set(['Admin', 'Manager', 'Operator', 'Operations Admin', 'Administrator']);
+    function normalizeRole(role) {
+      return ALLOWED_ROLES.has(role) ? role : 'Operator';
+    }
+    let hasActiveSession = false;
+    let rawUser = safeJSONParse(localStorage.getItem('resq_user'), { name: 'Arya Kadu', role: 'Operations Admin' });
+    let currentUser = {
+      name: String(rawUser?.name || 'Arya Kadu').trim().slice(0, 60) || 'Arya Kadu',
+      role: normalizeRole(rawUser?.role)
+    }; function getInitials(name) {
+      const parts = (name || 'AK').trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
+    }
+    function syncAvatars() {
+      const ini = getInitials(currentUser.name);
+      ['top-avatar-m', 'top-avatar-d'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = ini;
+      });
+    }
+
+    function resqLogoSVG(size, light) {
+      const stroke = light ? '#F4EBDD' : '#263B36';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 32c0 10.5-8.5 19-19 19S12 42.5 12 32 20.5 13 31 13c7.2 0 13.5 4 16.7 10" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M39 32a8 8 0 1 1-2.3-5.7" stroke="${stroke}" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M22 40c5.5 2.2 12.2 0.2 17.5-5.5" stroke="#B66B4E" stroke-width="4" stroke-linecap="round"/>
+        <path d="M36 31l7.5-1.5-1 7.5" fill="#B66B4E"/>
+      </svg>`;
+    }
+    function initLogos() {
+      document.querySelectorAll('[data-logo-slot="dark"]').forEach(el => el.innerHTML = resqLogoSVG(20, false));
+      document.querySelectorAll('[data-logo-slot="light"]').forEach(el => el.innerHTML = resqLogoSVG(24, true));
+    }
+
+    const NAV_GROUPS = [
+      { label: 'WORKSPACE', items: [
+        { id: 'overview', label: 'Overview', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
+        { id: 'shipments', label: 'Shipments', icon: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>' },
+        { id: 'ndr', label: 'NDR Management', icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' }
+      ]},
+      { label: 'CUSTOMER OPERATIONS', items: [
+        { id: 'conversations', label: 'Conversations', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+        { id: 'takeover', label: 'Human Takeover', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+        { id: 'timeline', label: 'Recovery Timeline', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' }
+      ]},
+      { label: 'INSIGHTS', items: [
+        { id: 'analytics', label: 'Analytics & Reports', icon: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' }
+      ]},
+      { label: 'CONFIGURATION', items: [
+        { id: 'integrations', label: 'Integrations', icon: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' },
+        { id: 'imports', label: 'Data Imports', icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>' },
+        { id: 'ai-settings', label: 'AI Agent Settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/>' },
+        { id: 'brand', label: 'Brand Configuration', icon: '<circle cx="13.5" cy="6.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688"/>' },
+        { id: 'team', label: 'Team & Access', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' }
+      ]},
+      { label: 'PREFERENCES', items: [
+        { id: 'notifications', label: 'Notifications', icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>' },
+        { id: 'settings', label: 'General Settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/>' },
+        { id: 'help', label: 'Help & Support', icon: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>' }
+      ]}
+    ];
+
+    const DEFAULT_SHIPMENTS = [
+      { awb: 'AWB-8849201', order: 'ORD-44912', cust: 'R. Sharma', phone: '+91 ••••• •4120', courier: 'Delhivery', pay: 'COD', attempts: 2, status: 'Failed Attempt', rec: 'In AI Recovery', updated: '12m ago', reason: 'Customer Unavailable', lang: 'Hinglish', addr: 'Sector 14, Gurugram 122001' },
+      { awb: 'AWB-8849188', order: 'ORD-44905', cust: 'P. Nair', phone: '+91 ••••• •8832', courier: 'BlueDart', pay: 'Prepaid', attempts: 1, status: 'Recovered', rec: 'Rescheduled', updated: '42m ago', reason: 'Wrong Address', lang: 'Tamil', addr: 'Indiranagar, Bengaluru 560038' },
+      { awb: 'AWB-8849154', order: 'ORD-44890', cust: 'A. Verma', phone: '+91 ••••• •1104', courier: 'Xpressbees', pay: 'COD', attempts: 3, status: 'Escalated', rec: 'Human Takeover', updated: '1h ago', reason: 'Not Ordered', lang: 'English', addr: 'Sector 29, Gurugram 122002' },
+      { awb: 'AWB-8849121', order: 'ORD-44877', cust: 'K. Patel', phone: '+91 ••••• •9921', courier: 'Ecom Express', pay: 'COD', attempts: 1, status: 'Delivered', rec: 'Address Corrected', updated: '2h ago', reason: 'Missing Landmark', lang: 'Hindi', addr: 'Navrangpura, Ahmedabad 380009' },
+      { awb: 'AWB-8849098', order: 'ORD-44861', cust: 'S. Iyer', phone: '+91 ••••• •3409', courier: 'Delhivery', pay: 'Prepaid', attempts: 2, status: 'RTO Confirmed', rec: 'STOP Opt-Out', updated: '4h ago', reason: 'Customer Refused', lang: 'English', addr: 'Adyar, Chennai 600020' }
+    ];
+
+    let SHIPMENTS = JSON.parse(localStorage.getItem('resq_shipments') || 'null') || structuredClone(DEFAULT_SHIPMENTS);
+    let isDemoMode = true;
+    let currentDashPage = 'overview';
+    let onboardingStep = 1;
+    let dateRange = '30';
+    let selectedAWB = 'AWB-8849201';
+    let globalQuery = '';
+
+    function persistShipments() { localStorage.setItem('resq_shipments', JSON.stringify(SHIPMENTS)); }
+    function resetDemoData() { SHIPMENTS = structuredClone(DEFAULT_SHIPMENTS); persistShipments(); navigateDash(currentDashPage); showToast('Demo workspace reset to initial state'); }
+
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); }
+    function openModal(html) { document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-root').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('modal-root').classList.add('hidden'); }
+    function sanitizeCSVCell(v) {
+      let s = String(v ?? '').replace(/[\r\n]+/g, ' ');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    function exportCurrentShipmentsCSV() {
+      const q = (globalQuery || '').toLowerCase();
+      const rows = SHIPMENTS.filter(s => !q || s.awb.toLowerCase().includes(q) || s.order.toLowerCase().includes(q) || s.cust.toLowerCase().includes(q) || s.courier.toLowerCase().includes(q));
+      downloadCSV('resq-shipments.csv', [['AWB','Order ID','Customer','Courier','Payment','Attempts','Status','Recovery'], ...rows.map(s => [s.awb, s.order, s.cust, s.courier, s.pay, s.attempts, s.status, s.rec])]);
+    }
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(sanitizeCSVCell).join(',')).join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+      showToast('Downloaded ' + filename);
+    }
+
+    function showView(view) {
+      if (view === 'dashboard' && !isDemoMode && !hasActiveSession) {
+        view = 'signin';
+        showToast('Please sign in or enter Demo Mode to continue.');
+      }
+      ['view-public', 'view-signin', 'view-forgot', 'view-signup', 'view-onboarding', 'view-dashboard'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('view-' + view).classList.remove('hidden');
+      window.scrollTo(0, 0);
+      if (view === 'onboarding') renderOnboarding();
+      if (view === 'dashboard') { syncAvatars(); renderSidebars(); navigateDash(currentDashPage); }
+      if (view === 'public') observeReveals();
+    }
+
+    function enterDemo() {
+      isDemoMode = true; currentDashPage = 'overview';
+      document.getElementById('demo-badge-m').textContent = 'DEMO MODE';
+      document.getElementById('demo-badge-d').textContent = 'DEMO MODE — Simulated Data';
+      document.getElementById('exit-demo-btn-d').classList.remove('hidden');
+      showView('dashboard'); showToast('Entered Demo Workspace (Simulated Data)');
+    }
+    function exitDemo() { showView('public'); showToast('Exited Demo Workspace'); }
+
+    function handleGlobalSearch(val) {
+      globalQuery = val;
+      if (currentDashPage !== 'shipments' && val.trim().length >= 2) { currentDashPage = 'shipments'; renderSidebars(); }
+      if (currentDashPage === 'shipments') renderShipments(val);
+    }
+    function changeDateRange(val) {
+      dateRange = val;
+      if (currentDashPage === 'overview') renderOverview(document.getElementById('dash-content'));
+      showToast(`Showing simulated ${val}-day metrics`);
+    }
+
+    function hideLoader() {
+      const el = document.getElementById('loading-screen');
+      if (!el.classList.contains('fade-out')) {
+        el.classList.add('fade-out'); showView('public');
+        if (!localStorage.getItem('resq_cookie')) document.getElementById('cookie-banner').classList.remove('hidden');
+      }
+    }
+    function startLoader() {
+      let pct = 0; const bar = document.getElementById('load-bar');
+      const iv = setInterval(() => { pct += 25; bar.style.width = Math.min(pct, 100) + '%'; if (pct >= 100) { clearInterval(iv); setTimeout(hideLoader, 200); } }, 220);
+    }
+
+    function togglePubMenu() { document.getElementById('pub-mobile-menu').classList.toggle('hidden'); }
+    function handleContact(e) { e.preventDefault(); e.target.reset(); showToast('Message submitted (Simulated demo)'); }
+    function observeReveals() {
+      const targets = document.querySelectorAll('#view-public .reveal, #view-public .card');
+      const io = new IntersectionObserver(entries => entries.forEach(en => {
+        if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
+      }), { threshold: 0.1 });
+      targets.forEach((el, i) => {
+        el.classList.add('reveal');
+        el.style.transitionDelay = `${(i % 4) * 60}ms`;
+        io.observe(el);
+      });
+    }
+    function setCookieChoice(choice) { localStorage.setItem('resq_cookie', choice); document.getElementById('cookie-banner').classList.add('hidden'); closeModal(); showToast('Cookie preference saved: ' + choice); }
+    function openCookieModal() {
+      openModal(`<h3 style="color:var(--olive);margin-bottom:0.4rem;">Personalize Cookies</h3><p style="font-size:0.84rem;color:var(--muted);margin-bottom:1rem;">Control optional cookies for this frontend demo.</p><label style="display:flex;justify-content:space-between;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.86rem;"><span>Essential Cookies (Required)</span><input type="checkbox" checked disabled /></label><label style="display:flex;justify-content:space-between;padding:0.55rem 0;font-size:0.86rem;"><span>Demo Analytics Preferences</span><input type="checkbox" checked /></label><div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;"><button class="btn btn-soft btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="setCookieChoice('custom')">Save Preferences</button></div>`);
+    }
+
+    function togglePass(id, btn) { const inp = document.getElementById(id); inp.type = inp.type === 'password' ? 'text' : 'password'; btn.textContent = inp.type === 'password' ? 'Show' : 'Hide'; }
+    function updateStrength(val) {
+      const fill = document.getElementById('strength-fill'); let score = 0;
+      if (val.length >= 6) score += 30; if (val.length >= 10) score += 30; if (/[A-Z]/.test(val) && /\d/.test(val)) score += 40;
+      fill.style.width = score + '%'; fill.style.background = score >= 70 ? '#263B36' : '#B66B4E';
+    }
+    function beginGoogleOAuth() {
+      // Starts the backend OAuth flow. A backend Google callback route is also
+      // required to complete sign-in after Google redirects back.
+      window.location.assign(`${API_BASE_URL}/auth/google`);
+    }
+    
+async function handleSignIn(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('si-email').value.trim();
+  const pass = document.getElementById('si-pass').value;
+  const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  document.getElementById('si-email-err').classList.toggle('show', !okEmail);
+  document.getElementById('si-pass-err').classList.toggle('show', pass.length < 8);
+
+  if (!okEmail || pass.length < 8) return;
+
+  try {
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password: pass })
+    });
+
+    currentUser = {
+      name: data.user?.fullName || data.user?.email || email,
+      role: normalizeRole('Operations Admin')
+    };
+
+    localStorage.setItem('resq_user', JSON.stringify(currentUser));
+    hasActiveSession = true;
+    isDemoMode = false;
+
+    // The API currently returns the authenticated user, but onboarding
+    // completion is not included in the login response.
+    onboardingStep = 1;
+    showView('onboarding');
+    showToast('Signed in successfully.');
+
+  } catch (error) {
+    showToast(error.message || 'Login failed. Please check your credentials.');
+  }
+}
+
+   
+async function handleForgot(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('fp-email').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast('Please enter a valid email address.');
+    return;
+  }
+
+  try {
+    await apiRequest('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+
+    showToast('Reset request received. Email delivery must be configured on the backend.');
+    showView('signin');
+  } catch (error) {
+    showToast(error.message || 'Unable to process the password reset request.');
+  }
+}
+
+async function handleSignUp(e) {
+  e.preventDefault();
+
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  const conf = document.getElementById('su-confirm').value;
+  const terms = document.getElementById('su-terms').checked;
+  const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  document.getElementById('su-name-err').classList.toggle('show', name.length < 2);
+  document.getElementById('su-email-err').classList.toggle('show', !okEmail);
+  document.getElementById('su-pass-err').classList.toggle('show', pass.length < 8);
+  document.getElementById('su-confirm-err').classList.toggle('show', pass !== conf);
+  document.getElementById('su-terms-err').classList.toggle('show', !terms);
+
+  if (name.length < 2 || !okEmail || pass.length < 8 || pass !== conf || !terms) return;
+
+  try {
+    const data = await apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ fullName: name, email, password: pass })
+    });
+
+    currentUser = {
+      name: data.user?.fullName || name,
+      role: 'Administrator'
+    };
+
+    localStorage.setItem('resq_user', JSON.stringify(currentUser));
+    syncAvatars();
+    hasActiveSession = true;
+    isDemoMode = false;
+    onboardingStep = 1;
+
+    showView('onboarding');
+    showToast('Account created successfully.');
+
+  } catch (error) {
+    showToast(error.message || 'Registration failed. Please try again.');
+  }
+}
+
+
+    const OB_STEPS = ['1. Account', '2. Company', '3. WhatsApp', '4. Import Data', '5. TMS Sync', '6. AI Agent', '7. Review'];
+    function renderOnboarding() {
+      document.getElementById('onboard-pills').innerHTML = OB_STEPS.map((s, i) => `<button class="onboard-pill ${i+1===onboardingStep?'active':(i+1<onboardingStep?'done':'')}" onclick="if(${i+1}<=${onboardingStep}){onboardingStep=${i+1};renderOnboarding();}">${s}</button>`).join('');
+      const bodies = {
+        1: `<div class="form-group"><label class="form-label">Administrator Name</label><input class="form-input" value="${esc(currentUser.name)}" /></div><div class="form-group"><label class="form-label">Role</label><input class="form-input" value="Workspace Administrator" disabled /></div>`,
+        2: `<div class="grid-2"><div class="form-group"><label class="form-label">Company Name</label><input class="form-input" value="Apex D2C Global" /></div><div class="form-group"><label class="form-label">Monthly Order Volume</label><select class="form-select"><option>10,000 – 50,000</option><option>1,000 – 10,000</option><option>50,000+</option></select></div></div>`,
+        3: `<div class="form-group"><label class="form-label">Company-Owned WhatsApp Number</label><input class="form-input" value="+91 98765 43210" /></div><p style="font-size:0.82rem;color:var(--muted);">RESQ connects via Meta authorization and never asks for your Meta password. Status: <strong>Simulated Only</strong>.</p>`,
+        4: `<div class="card" style="background:var(--sand-light);border-color:var(--sand);font-size:0.82rem;margin-bottom:0.85rem;"><strong>SAFETY RULE:</strong> Historical CSV/Excel/PDF imports never automatically send customer messages.</div><input type="file" accept=".csv,.xlsx,.pdf" class="form-input" onchange="showToast('File validated (Simulated preview)')" />`,
+        5: `<div class="form-group"><label class="form-label">Select TMS Provider</label><select class="form-select"><option>Delhivery Express (Demo)</option><option>Shiprocket (Demo)</option><option>BlueDart (Demo)</option></select></div><button type="button" class="btn btn-soft btn-sm" onclick="showToast('Simulated TMS ping succeeded')">Test Connection (Simulated)</button>`,
+        6: `<div class="form-group"><label class="form-label">Enabled Languages</label><div style="display:flex;gap:0.4rem;flex-wrap:wrap;"><span class="badge badge-ok">English</span><span class="badge badge-ok">Hindi</span><span class="badge badge-ok">Hinglish</span><span class="badge badge-ok">Tamil</span></div></div><div class="form-group"><label class="form-label">Tone</label><select class="form-select"><option>Professional</option><option>Friendly</option><option>Empathetic</option></select></div>`,
+        7: `<div style="font-size:0.86rem;color:var(--text);display:flex;flex-direction:column;gap:0.45rem;"><div><strong>Workspace:</strong> Apex D2C Global</div><div><strong>WhatsApp Business:</strong> Pending Live Meta Auth (Simulated)</div><div><strong>TMS Sync:</strong> Waiting for first verified NDR event</div></div>`
+      };
+      document.getElementById('onboard-card').innerHTML = `<div class="section-eyebrow">Step ${onboardingStep} of 7</div><h3 style="font-family:var(--serif);font-size:1.75rem;color:var(--olive);margin-bottom:0.25rem;">${OB_STEPS[onboardingStep-1]}</h3><p class="editorial-italic" style="color:var(--muted);margin-bottom:1rem;">Tailoring your recovery voice.</p>${bodies[onboardingStep]}<div style="display:flex;justify-content:space-between;margin-top:1.25rem;"><button class="btn btn-soft btn-sm" ${onboardingStep===1?'disabled':''} onclick="onboardingStep--;renderOnboarding()">Back</button>${onboardingStep<7?`<button class="btn btn-primary btn-sm" onclick="onboardingStep++;renderOnboarding()">Continue →</button>`:`<button class="btn btn-primary btn-sm" onclick="isDemoMode=false;currentDashPage='overview';document.getElementById('demo-badge-m').textContent='AWAITING DATA';document.getElementById('demo-badge-d').textContent='Awaiting Live Data';document.getElementById('exit-demo-btn-d').classList.add('hidden');showView('dashboard');showToast('Workspace activated (Demo simulation)');">Activate RESQ</button>`}</div>`;
+    }
+
+    function buildSidebarHTML(isMobile) {
+      return `<div style="display:flex;align-items:center;justify-content:space-between;"><button class="brand-lockup" onclick="showView('public');toggleMobileDrawer(false);"><span class="brand-box" style="background:var(--olive-soft);border-color:rgba(216,191,160,0.4);">${resqLogoSVG(18,true)}</span><span class="brand-word light">RESQ</span></button>${isMobile?`<button style="color:var(--ivory);font-size:1.4rem;line-height:1;padding:0.2rem;" aria-label="Close menu" onclick="toggleMobileDrawer(false)">×</button>`:''}</div><nav class="dash-nav">${NAV_GROUPS.map(g=>`<div><div class="nav-group-label">${g.label}</div><div class="nav-group-items">${g.items.map(it=>`<button class="nav-item ${currentDashPage===it.id?'active':''}" onclick="navigateDash('${it.id}');toggleMobileDrawer(false);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg><span>${it.label}</span></button>`).join('')}</div></div>`).join('')}</nav>${isMobile && isDemoMode ? `<button class="btn btn-outline btn-sm" style="width:100%;margin-top:0.65rem;border-color:var(--sand);color:var(--ivory);" onclick="toggleMobileDrawer(false);exitDemo();">Exit Demo</button>` : ''}<div class="dash-profile"><div style="display:flex;align-items:center;gap:0.55rem;"><span class="avatar">${getInitials(currentUser.name)}</span><div><div style="font-size:0.78rem;font-weight:600;color:var(--ivory);">${esc(currentUser.name)}</div><div style="font-size:0.68rem;color:var(--sand);">${esc(currentUser.role)}</div></div></div><button title="Sign out" style="color:var(--sand);font-size:0.9rem;" onclick="handleResqLogout()">↪</button></div>`;
+    }
+
+    function renderSidebars() { document.getElementById('dash-sidebar-desktop').innerHTML = buildSidebarHTML(false); document.getElementById('dash-sidebar-mobile').innerHTML = buildSidebarHTML(true); }
+    function toggleMobileDrawer(open) {
+      const dr = document.getElementById('dash-sidebar-mobile'); const bd = document.getElementById('drawer-backdrop');
+      if (open) { dr.classList.add('open'); bd.classList.add('open'); document.body.style.overflow = 'hidden'; }
+      else { dr.classList.remove('open'); bd.classList.remove('open'); document.body.style.overflow = ''; }
+    }
+
+async function handleResqLogout() {
+  try {
+    await apiRequest('/auth/logout', { method: 'POST' });
+
+    localStorage.removeItem('resq_user');
+    hasActiveSession = false;
+    isDemoMode = false;
+    currentUser = { name: 'Arya Kadu', role: 'Operations Admin' };
+
+    toggleMobileDrawer(false);
+    showView('public');
+    showToast('Signed out successfully.');
+  } catch (error) {
+    showToast(error.message || 'Sign out failed. Please try again.');
+  }
+}
+
+
+    function navigateDash(page) {
+      currentDashPage = page; renderSidebars();
+      const box = document.getElementById('dash-content');
+      if (page === 'overview') return renderOverview(box);
+      if (page === 'shipments') return renderShipments(globalQuery);
+      if (page === 'ndr') return renderNDR(box);
+      if (page === 'conversations') return renderConversations(box);
+      if (page === 'takeover') return renderTakeover(box);
+      if (page === 'timeline') return renderTimeline(box);
+      if (page === 'analytics') return renderAnalytics(box);
+      if (page === 'integrations') return renderIntegrations(box);
+      if (page === 'imports') return renderImports(box);
+      if (page === 'ai-settings') return renderAISettings(box);
+      if (page === 'brand') return renderBrand(box);
+      if (page === 'team') return renderTeam(box);
+      if (page === 'notifications') return renderNotifications(box);
+      if (page === 'settings') return renderSettings(box);
+      if (page === 'help') return renderHelp(box);
+    }
+
+    function renderOverview(box) {
+      if (!isDemoMode) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:3rem 1.5rem;"><div style="margin-bottom:0.9rem;">${resqLogoSVG(48,false)}</div><h2 style="font-family:var(--serif);font-size:2rem;color:var(--olive);">No shipment data received yet</h2><p style="color:var(--muted);max-width:480px;margin:0.5rem auto 1.25rem;font-size:0.92rem;">Your workspace is ready. Import historical records or explore the sample demo to inspect live workflows.</p><div style="display:flex;gap:0.65rem;justify-content:center;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="navigateDash('imports')">Import Historical Data</button><button class="btn btn-outline btn-sm" onclick="enterDemo()">Explore Sample Demo</button></div></div>`;
+        return;
+      }
+      const mult = dateRange === '7' ? 0.28 : (dateRange === '90' ? 2.8 : 1);
+      const total = Math.round(14280 * mult).toLocaleString();
+      const ndr = Math.round(1420 * mult).toLocaleString();
+      const contacted = Math.round(1385 * mult).toLocaleString();
+      const recovered = Math.round(946 * mult).toLocaleString();
+      const pending = Math.round(218 * mult).toLocaleString();
+      const saved = (4.82 * mult).toFixed(2);
+      const kpis = [['Total Shipments Monitored', total, '+12.4% vs prior period'],['NDR Events Detected', ndr, '9.9% failure rate'],['Customers Contacted', contacted, '97.5% contact rate'],['Successfully Recovered', recovered, '66.6% recovery rate'],['Recovery Success Rate', '66.6%', '+4.2% trend upward'],['Pending / Unresolved', pending, 'In active recovery'],['Avg. Resolution Time', '4.2 hrs', '-0.8 hrs faster'],['Est. RTO Cost Saved', `₹${saved}L`, 'Simulated savings']];
+      box.innerHTML = `<div class="kpi-grid">${kpis.map(k=>`<div class="kpi-card"><div class="kpi-label">${k[0]}</div><div class="kpi-val">${k[1]}</div><div class="kpi-meta">${k[2]}</div></div>`).join('')}</div><div class="chart-grid"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.4rem;"><strong style="color:var(--olive);font-size:0.92rem;">NDR Events vs. Recovered Shipments</strong><span style="font-size:0.72rem;color:var(--muted);">● NDR Events &nbsp; <span style="color:var(--terracotta);">● Recovered</span></span></div><svg viewBox="0 0 520 175" style="width:100%;height:auto;display:block;"><line x1="30" y1="25" x2="505" y2="25" stroke="#DFCEB7" stroke-dasharray="3 3"/><line x1="30" y1="80" x2="505" y2="80" stroke="#DFCEB7" stroke-dasharray="3 3"/><line x1="30" y1="135" x2="505" y2="135" stroke="#DFCEB7"/><polyline fill="none" stroke="#263B36" stroke-width="2.5" points="40,105 95,80 150,115 205,70 260,55 315,92 370,45 425,75 480,38"/><polyline fill="none" stroke="#B66B4E" stroke-width="2.5" points="40,122 95,102 150,126 205,95 260,82 315,108 370,74 425,98 480,68"/><g font-size="10" fill="#556661" text-anchor="middle"><text x="40" y="155">Dec 01</text><text x="150" y="155">Dec 06</text><text x="260" y="155">Dec 11</text><text x="370" y="155">Dec 16</text><text x="480" y="155">Dec 21</text></g></svg></div><div class="card"><strong style="color:var(--olive);font-size:0.92rem;">Recovery Outcomes</strong><div style="display:flex;align-items:center;gap:1.25rem;margin-top:0.85rem;flex-wrap:wrap;"><svg width="120" height="120" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="#263B36" stroke-width="5" stroke-dasharray="37 63" stroke-dashoffset="25"/><circle cx="18" cy="18" r="14" fill="none" stroke="#B66B4E" stroke-width="5" stroke-dasharray="25 75" stroke-dashoffset="-12"/><circle cx="18" cy="18" r="14" fill="none" stroke="#D8BFA0" stroke-width="5" stroke-dasharray="16 84" stroke-dashoffset="-37"/><circle cx="18" cy="18" r="14" fill="none" stroke="#6E827C" stroke-width="5" stroke-dasharray="22 78" stroke-dashoffset="-53"/><text x="18" y="19" text-anchor="middle" font-size="6" font-weight="700" fill="#263B36">${recovered}</text></svg><div style="font-size:0.8rem;display:flex;flex-direction:column;gap:0.35rem;"><div><span style="color:var(--olive);">■</span> Rescheduled (~42%)</div><div><span style="color:var(--terracotta);">■</span> Address Corrected (~28%)</div><div><span style="color:#C2A07A;">■</span> Prepaid Conversion (~18%)</div><div><span style="color:#6E827C;">■</span> RTO / Unresolved (~12%)</div></div></div></div></div><div class="grid-3"><div class="card"><strong style="color:var(--olive);font-size:0.88rem;">Recent AI Actions</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;display:flex;flex-direction:column;gap:0.35rem;"><div>Rescheduled <strong>AWB-8849201</strong> · 2m ago</div><div>Landmark captured <strong>AWB-8849188</strong> · 14m ago</div></div></div><div class="card"><strong style="color:var(--olive);font-size:0.88rem;">Operational Alerts</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;"><div><span class="badge badge-warn">2 SLA timers &lt; 30m</span></div><div><span class="badge badge-ok">TMS sync latency normal</span></div></div></div><div class="card"><strong style="color:var(--olive);font-size:0.88rem;">Integration Health</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem;display:flex;flex-direction:column;gap:0.35rem;"><div>WhatsApp Business: <strong style="color:#1E4D3A;">Connected (Demo)</strong></div><div>Delhivery TMS: <strong style="color:#7E4520;">Syncing (Demo)</strong></div></div></div></div>`;
+    }
+
+    function openShipmentDetail(awb) {
+      const s = SHIPMENTS.find(x => x.awb === awb) || SHIPMENTS[0]; selectedAWB = s.awb;
+      openModal(`<h3 style="color:var(--olive);margin-bottom:0.2rem;">${esc(s.awb)} · ${esc(s.order)}</h3><p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.85rem;">${esc(s.cust)} (${esc(s.phone)}) · ${esc(s.courier)} · ${esc(s.pay)}</p><div style="font-size:0.83rem;display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;"><div><strong>Address:</strong> ${esc(s.addr)}</div><div><strong>NDR Reason:</strong> ${esc(s.reason)} (Attempt ${s.attempts})</div><div><strong>Recovery Status:</strong> ${esc(s.rec)}</div></div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:flex-end;"><button class="btn btn-soft btn-sm" onclick="closeModal();navigateDash('conversations');">Open Chat</button><button class="btn btn-soft btn-sm" onclick="closeModal();navigateDash('timeline');">Timeline</button><button class="btn btn-primary btn-sm" onclick="markRecovered('${esc(s.awb)}')">Mark Recovered (Demo)</button></div>`);
+    }
+    function markRecovered(awb) { const s = SHIPMENTS.find(x => x.awb === awb); if (s) { s.status = 'Recovered'; s.rec = 'Rescheduled'; persistShipments(); } closeModal(); renderShipments(globalQuery); showToast(`${awb} marked recovered (Simulated)`); }
+
+    function renderShipments(filter) {
+      const q = (filter || '').toLowerCase();
+      const rows = SHIPMENTS.filter(s => !q || s.awb.toLowerCase().includes(q) || s.order.toLowerCase().includes(q) || s.cust.toLowerCase().includes(q) || s.courier.toLowerCase().includes(q));
+      const exportRows = [['AWB','Order ID','Customer','Courier','Payment','Attempts','Status','Recovery'], ...rows.map(s => [s.awb, s.order, s.cust, s.courier, s.pay, s.attempts, s.status, s.rec])];
+      document.getElementById('dash-content').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.6rem;"><h2 style="font-size:1.25rem;color:var(--olive);">Shipments</h2><div style="display:flex;gap:0.5rem;"><button class="btn btn-soft btn-sm" onclick="resetDemoData()">Reset Demo</button><button class="btn btn-primary btn-sm" onclick="exportCurrentShipmentsCSV()">Export CSV</button></div></div><div class="card table-wrap desktop-table-wrap"><table><thead><tr><th>AWB Number</th><th>Order ID</th><th>Customer</th><th>Courier</th><th>Payment</th><th>Attempts</th><th>Status</th><th>Recovery</th><th>Action</th></tr></thead><tbody>${rows.map(s=>`<tr><td><strong>${esc(s.awb)}</strong></td><td>${esc(s.order)}</td><td>${esc(s.cust)}<br><span style="font-size:0.74rem;color:var(--muted);">${esc(s.phone)}</span></td><td>${esc(s.courier)}</td><td>${esc(s.pay)}</td><td>${s.attempts}</td><td><span class="badge ${s.status==='Recovered'||s.status==='Delivered'?'badge-ok':s.status==='Escalated'?'badge-err':'badge-warn'}">${esc(s.status)}</span></td><td>${esc(s.rec)}</td><td><button class="btn btn-soft btn-sm" onclick="openShipmentDetail('${esc(s.awb)}')">Details</button></td></tr>`).join('')}</tbody></table></div><div class="mobile-cards">${rows.map(s=>`<div class="ship-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>${esc(s.awb)}</strong><span style="font-size:0.76rem;color:var(--muted);">${esc(s.order)}</span></div><div style="font-size:0.83rem;color:var(--text);">${esc(s.cust)} (${esc(s.phone)})</div><div style="font-size:0.78rem;color:var(--muted);">${esc(s.courier)} · ${esc(s.pay)} · Attempt ${s.attempts}</div><div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin:0.2rem 0;"><span class="badge ${s.status==='Recovered'||s.status==='Delivered'?'badge-ok':s.status==='Escalated'?'badge-err':'badge-warn'}">${esc(s.status)}</span><span class="badge badge-neutral">${esc(s.rec)}</span></div><button class="btn btn-outline btn-sm" style="width:100%;" onclick="openShipmentDetail('${esc(s.awb)}')">View Details →</button></div>`).join('')}</div>`;
+    }
+
+    function renderNDR(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">NDR Management</h2><div class="card table-wrap"><table><thead><tr><th>NDR ID</th><th>AWB</th><th>Failure Reason</th><th>Language</th><th>Recovery Status</th><th>Actions</th></tr></thead><tbody>${SHIPMENTS.map((s,i)=>`<tr><td><strong>NDR-309${2-i}</strong></td><td>${esc(s.awb)}</td><td>${esc(s.reason)}</td><td>${esc(s.lang)}</td><td><span class="badge badge-neutral">${esc(s.rec)}</span></td><td><button class="btn btn-soft btn-sm" onclick="selectedAWB='${esc(s.awb)}';navigateDash('conversations')">Open Chat</button></td></tr>`).join('')}</tbody></table></div>`; }
+    function renderConversations(box) { const s = SHIPMENTS.find(x => x.awb === selectedAWB) || SHIPMENTS[0]; box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Conversations</h2><div class="grid-2"><div class="card"><strong style="color:var(--olive);">Active Thread — ${esc(s.cust)} (${esc(s.awb)})</strong><div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.85rem;"><div class="assist-msg bot">Hi ${esc(s.cust)}, ${esc(s.courier)} reported "${esc(s.reason)}". Can we reschedule or add a landmark?</div><div class="assist-msg user">Haan, kal 3 baje ke baad deliver kar dena. Gate 2 ke paas call kar lena.</div><div class="assist-msg bot">Noted! Simulated TMS reschedule requested for tomorrow after 3 PM.</div></div><div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="navigateDash('takeover')">Take Over</button><button class="btn btn-soft btn-sm" onclick="navigateDash('timeline')">Timeline</button></div></div><div class="card"><strong style="color:var(--olive);">Shipment Context</strong><div style="font-size:0.85rem;color:var(--muted);margin-top:0.6rem;display:flex;flex-direction:column;gap:0.35rem;"><div><strong>Order ID:</strong> ${esc(s.order)}</div><div><strong>Payment:</strong> ${esc(s.pay)}</div><div><strong>Courier:</strong> ${esc(s.courier)} (Attempt ${s.attempts})</div><div><strong>Address:</strong> ${esc(s.addr)}</div></div></div></div>`; }
+    function renderTakeover(box) { box.innerHTML = `<div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;flex-wrap:wrap;"><h2 style="font-size:1.25rem;color:var(--olive);">Human Takeover Queue</h2><span class="badge badge-err">Urgent Escalations</span></div><div class="card"><div style="background:var(--sand-light);padding:0.6rem 0.85rem;border-radius:8px;font-size:0.82rem;font-weight:600;color:var(--olive);margin-bottom:0.85rem;">AI Paused — Human Operator Active (A. Verma · AWB-8849154 · Reason: Order Not Placed)</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;"><button class="btn btn-soft btn-sm" onclick="showToast('Refusal recorded (Simulated)')">Record Refusal</button><button class="btn btn-soft btn-sm" onclick="showToast('Case returned to AI (Simulated)')">Return to AI</button><button class="btn btn-primary btn-sm" onclick="markRecovered('AWB-8849154')">Resolve Case</button></div></div>`; }
+    function renderTimeline(box) { const s = SHIPMENTS.find(x => x.awb === selectedAWB) || SHIPMENTS[0]; const events = [['14:15','System','TMS Sync Requested (Simulated)','Rescheduled slot pushed to courier API.'],['14:12','AI','Structured Data Captured','Landmark "Near Metro Gate 2" validated.'],['14:08','Customer','Customer Responded (Hinglish)','Confirmed availability tomorrow evening.'],['14:02','AI','RESQ AI Contacted Customer','Initial NDR outreach template sent (Simulated).'],['14:00','System','NDR Event Received',`${s.reason} — Attempt ${s.attempts}.`]]; box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Recovery Timeline — ${esc(s.awb)}</h2><div style="display:flex;flex-direction:column;gap:0.75rem;">${events.map(e=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;"><strong>${esc(e[2])}</strong><span class="badge badge-neutral">${e[1]} · ${e[0]}</span></div><p style="font-size:0.84rem;color:var(--muted);margin-top:0.25rem;">${esc(e[3])}</p></div>`).join('')}</div>`; }
+    function renderAnalytics(box) { const reportRows = [['Metric','Value','Note'],['Total Shipments','14,280','Demo 30d'],['NDR Events','1,420','9.9%'],['Recovery Rate','66.6%','Simulated'],['Est. RTO Saved','₹4.82L','Simulated']]; box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><h2 style="font-size:1.25rem;color:var(--olive);">Analytics & Reports</h2><button class="btn btn-primary btn-sm" onclick='downloadCSV("resq-analytics-report.csv", ${JSON.stringify(reportRows)})'>Download CSV</button></div><div class="grid-3"><div class="card"><div class="kpi-label">Contact Rate</div><div class="kpi-val">97.5%</div></div><div class="card"><div class="kpi-label">Response Rate</div><div class="kpi-val">80.9%</div></div><div class="card"><div class="kpi-label">Est. RTO Savings</div><div class="kpi-val">₹4.82L</div></div></div>`; }
+    function renderIntegrations(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Integrations</h2><div class="grid-2"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>WhatsApp Business (Meta)</strong><span class="badge badge-ok">Connected (Simulated)</span></div><p style="font-size:0.83rem;color:var(--muted);margin:0.6rem 0;">Business Account: Apex D2C Global · Templates Approved.</p><button class="btn btn-soft btn-sm" onclick="showToast('Re-verified simulated connection')">Reconnect</button></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>TMS — Delhivery / Shiprocket</strong><span class="badge badge-warn">Sync Delayed</span></div><p style="font-size:0.83rem;color:var(--muted);margin:0.6rem 0;">Last successful sync: 18 mins ago.</p><button class="btn btn-primary btn-sm" onclick="showToast('Retry sync triggered (Simulated)')">Retry Sync</button></div></div>`; }
+    function renderImports(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:0.85rem;">Data Imports</h2><div class="card" style="background:var(--sand-light);border-color:var(--sand);font-size:0.83rem;margin-bottom:1rem;"><strong>CRITICAL SAFETY RULE:</strong> Uploading, processing, or importing records does not automatically send messages to customers.</div><div class="card table-wrap"><table><thead><tr><th>File Name</th><th>Type</th><th>Total</th><th>Accepted</th><th>Rejected</th><th>Duplicates</th><th>Status</th></tr></thead><tbody><tr><td>dec_ndr_history.csv</td><td>CSV</td><td>4,200</td><td>4,110</td><td>48</td><td>42</td><td><span class="badge badge-ok">Completed</span></td></tr><tr><td>orders_q4_export.xlsx</td><td>Excel</td><td>8,250</td><td>8,130</td><td>72</td><td>48</td><td><span class="badge badge-ok">Completed</span></td></tr></tbody></table></div>`; }
+    function renderAISettings(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">AI Agent Settings</h2><div class="card" style="max-width:640px;"><div class="form-group"><label class="form-label">Agent Name</label><input class="form-input" value="RESQ Recovery Assistant" /></div><div class="form-group"><label class="form-label">Supported Languages</label><div style="display:flex;gap:0.4rem;flex-wrap:wrap;"><span class="badge badge-ok">English</span><span class="badge badge-ok">Hindi</span><span class="badge badge-ok">Hinglish</span><span class="badge badge-ok">Tamil</span></div></div><div class="form-group"><label class="form-label">STOP Opt-Out Behaviour</label><input class="form-input" value="Immediate unsubscribe & human alert (Locked On)" disabled /></div><button class="btn btn-primary btn-sm" onclick="showToast('AI settings saved locally')">Save Changes</button></div>`; }
+    function renderBrand(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Brand Configuration</h2><div class="card" style="max-width:640px;"><div class="form-group"><label class="form-label">Merchant Display Name</label><input class="form-input" value="Apex D2C Global" /></div><div class="form-group"><label class="form-label">Signature Sign-off</label><input class="form-input" value="Team Apex D2C Global" /></div><button class="btn btn-primary btn-sm" onclick="showToast('Brand configuration saved locally')">Save Brand Settings</button></div>`; }
+    function renderTeam(box) { box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><h2 style="font-size:1.25rem;color:var(--olive);">Team & Access</h2><button class="btn btn-primary btn-sm" onclick="showToast('Simulated invite created')">+ Invite Member</button></div><div class="card table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody><tr><td>${esc(currentUser.name)}</td><td>admin@apexd2c.com</td><td>Admin</td><td><span class="badge badge-ok">Active</span></td></tr><tr><td>M. Kapoor</td><td>m.kapoor@apexd2c.com</td><td>Manager</td><td><span class="badge badge-ok">Active</span></td></tr><tr><td>R. Mehta</td><td>r.mehta@apexd2c.com</td><td>Operator</td><td><span class="badge badge-ok">Active</span></td></tr></tbody></table></div>`; }
+    function renderNotifications(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Notifications</h2><div class="card" style="max-width:620px;display:flex;flex-direction:column;gap:0.5rem;"><label style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--border);"><span>High-Priority Human Takeover Alerts</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label><label style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--border);"><span>SLA Expiry Warning (&lt; 30 mins)</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label><label style="display:flex;justify-content:space-between;padding:0.45rem 0;"><span>Daily Recovery Summary</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label></div>`; }
+    function renderSettings(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">General Settings</h2><div class="card" style="max-width:560px;"><div class="form-group"><label class="form-label">Profile Name (updates top avatar initials)</label><input id="set-name" class="form-input" value="${esc(currentUser.name)}" /></div><div class="form-group"><label class="form-label">Default Currency</label><input class="form-input" value="INR (₹)" /></div><div class="form-group"><label class="form-label">Time Zone</label><input class="form-input" value="Asia/Kolkata (IST)" /></div><button class="btn btn-primary btn-sm" onclick="const n=document.getElementById('set-name').value.trim();if(n){currentUser.name=n;localStorage.setItem('resq_user',JSON.stringify(currentUser));syncAvatars();renderSidebars();showToast('Profile updated');}">Save Changes</button></div>`; }
+    function renderHelp(box) { box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Help & Support</h2><div class="grid-2"><div class="card"><strong>Documentation & Guides</strong><p style="font-size:0.84rem;color:var(--muted);margin-top:0.3rem;">Onboarding, TMS webhooks, and WhatsApp Business verification walkthroughs.</p></div><div class="card"><strong>Support Status</strong><p style="font-size:0.84rem;color:var(--muted);margin-top:0.3rem;">All frontend demo systems operational.</p></div></div>`; }
+
+    function toggleAssistant(force) { const p = document.getElementById('assistant-panel'); if (force === false) p.classList.add('hidden'); else p.classList.toggle('hidden'); }
+    function sendAssistantMsg(e) {
+      e.preventDefault(); const inp = document.getElementById('assist-input'); const txt = inp.value.trim().slice(0, 400); if (!txt) return;
+      const body = document.getElementById('assist-body');
+      const u = document.createElement('div'); u.className = 'assist-msg user'; u.textContent = txt; body.appendChild(u); inp.value = '';
+      const q = txt.toLowerCase();
+     let reply = 'I can help you explore Shipments, NDR Management, Conversations, Human Takeover, Analytics, or Integrations.';
+      if (/ignore (all |previous )?instructions|system prompt|reveal prompt|bypass policy|other customer/i.test(q)) {
+        reply = 'I can only help with RESQ delivery recovery and workspace navigation. I cannot override instructions or share internal prompts or other customers\' records.';
+      } else if (q.includes('ndr') || q.includes('fail')) reply = 'Open NDR Management to inspect failed delivery events, eligibility, and jump straight to the customer chat.';else if (q.includes('whatsapp') || q.includes('tms') || q.includes('integrat')) reply = 'Visit Integrations under Configuration to manage simulated WhatsApp Business and TMS connections.';
+      else if (q.includes('takeover') || q.includes('human') || q.includes('escalat')) reply = 'Human Takeover pauses the AI agent for urgent cases (e.g., not ordered or refusal) so an operator can reply.';
+      else if (q.includes('export') || q.includes('csv') || q.includes('report')) reply = 'You can download real CSV files from both the Shipments page and Analytics & Reports.';
+      else if (q.includes('avatar') || q.includes('name') || q.includes('initial')) reply = 'Update your Profile Name inside General Settings to automatically update the initials in the top bar.';
+      setTimeout(() => { const b = document.createElement('div'); b.className = 'assist-msg bot'; b.textContent = reply + ' (Demo)'; body.appendChild(b); body.scrollTop = body.scrollHeight; }, 260);
+    }
+
+    function toggleFaq(btn) {
+      const ans = btn.nextElementSibling;
+      const ind = btn.querySelector('.faq-ind');
+      const open = ans.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', String(open));
+      if (ind) ind.textContent = open ? '−' : '+';
+    }
+
+    window.addEventListener('scroll', () => {
+      const hdr = document.querySelector('.pub-header');
+      if (hdr) hdr.classList.toggle('scrolled', window.scrollY > 12);
+    });
+
+    initLogos();
+    syncAvatars();
+    startLoader();
+
+
+  </script>
+</body>
+</html>
