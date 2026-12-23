@@ -519,7 +519,7 @@
               <input id="si-pass" class="form-input" type="password" placeholder="Enter your password" />
               <button type="button" class="eye-btn" onclick="togglePass('si-pass', this)">Show</button>
             </div>
-            <div class="form-error" id="si-pass-err">Password is required (min 6 characters).</div>
+            <div class="form-error" id="si-pass-err">Password must be at least 8 characters.</div>
           </div>
           <div style="text-align:right;margin-bottom:0.85rem;">
             <button type="button" style="font-size:0.78rem;color:var(--terracotta);font-weight:600;" onclick="showView('forgot')">Forgot password?</button>
@@ -534,7 +534,7 @@
         <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem;text-align:center;">
           <button class="btn btn-outline btn-sm" style="width:100%;" onclick="showView('signup')">Create an Account</button>
         </div>
-        <div style="text-align:center;font-size:0.7rem;color:var(--muted);margin-top:0.75rem;">Simulated Authentication — Frontend Demo Only</div>
+        <div style="text-align:center;font-size:0.7rem;color:var(--muted);margin-top:0.75rem;">Secure account authentication</div>
       </div>
     </div>
   </div>
@@ -551,16 +551,16 @@
     <div class="auth-body">
       <div class="auth-card">
         <h2 style="font-family:var(--serif);font-size:1.95rem;color:var(--olive);text-align:center;">Reset your password</h2>
-        <p class="editorial-italic" style="text-align:center;color:var(--muted);margin-bottom:1.25rem;">We will send a simulated recovery link to your business email.</p>
+        <p class="editorial-italic" style="text-align:center;color:var(--muted);margin-bottom:1.25rem;">Submit your business email to request a password reset.</p>
         <form onsubmit="handleForgot(event)">
           <div class="form-group">
             <label class="form-label">Business Email</label>
             <input id="fp-email" class="form-input" type="email" required placeholder="name@company.com" />
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;">Send Recovery Link (Simulated)</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Request Password Reset</button>
         </form>
         <div style="margin-top:0.9rem;background:var(--sand-light);border:1px solid var(--sand);border-radius:8px;padding:0.6rem 0.75rem;font-size:0.76rem;color:var(--olive);">
-          Demo Notice: No real email is sent in this frontend prototype.
+          Email delivery is not enabled yet. Contact your workspace administrator to reset your password.
         </div>
       </div>
     </div>
@@ -754,7 +754,7 @@
   <script>
 
     // Change 4000 only if your backend .env uses a different PORT.
-    const API_BASE_URL = 'http://localhost:4000/api/v1';
+    const API_BASE_URL = 'https://resq-backend-esy0.onrender.com/api/v1';
 
     async function apiRequest(endpoint, options = {}) {
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -774,6 +774,33 @@
       }
 
       return data;
+    }
+
+    async function restoreResqSession() {
+      try {
+        const data = await apiRequest('/auth/me');
+        const user = data.user || {};
+
+        currentUser = {
+          name: user.fullName || user.name || user.email || 'RESQ User',
+          role: normalizeRole(user.role || 'Administrator')
+        };
+
+        localStorage.setItem('resq_user', JSON.stringify(currentUser));
+        hasActiveSession = true;
+        isDemoMode = false;
+        syncAvatars();
+
+        // If the loader has already finished, open the authenticated workspace now.
+        const loader = document.getElementById('loading-screen');
+        if (loader && loader.classList.contains('fade-out')) {
+          showView('dashboard');
+        }
+      } catch (error) {
+        // A missing/expired session is normal for signed-out visitors.
+        hasActiveSession = false;
+        localStorage.removeItem('resq_user');
+      }
     }
 
     function esc(str) {
@@ -921,7 +948,8 @@
     function hideLoader() {
       const el = document.getElementById('loading-screen');
       if (!el.classList.contains('fade-out')) {
-        el.classList.add('fade-out'); showView('public');
+        el.classList.add('fade-out');
+        showView(hasActiveSession && !isDemoMode ? 'dashboard' : 'public');
         if (!localStorage.getItem('resq_cookie')) document.getElementById('cookie-banner').classList.remove('hidden');
       }
     }
@@ -979,8 +1007,8 @@ async function handleSignIn(e) {
     });
 
     currentUser = {
-      name: data.user?.fullName || data.user?.email || email,
-      role: normalizeRole('Operations Admin')
+      name: data.user?.fullName || data.user?.name || data.user?.email || email,
+      role: normalizeRole(data.user?.role || 'Administrator')
     };
 
     localStorage.setItem('resq_user', JSON.stringify(currentUser));
@@ -1092,20 +1120,25 @@ async function handleSignUp(e) {
     }
 
 async function handleResqLogout() {
+  let serverLogoutSucceeded = false;
+
   try {
     await apiRequest('/auth/logout', { method: 'POST' });
-
-    localStorage.removeItem('resq_user');
-    hasActiveSession = false;
-    isDemoMode = false;
-    currentUser = { name: 'Arya Kadu', role: 'Operations Admin' };
-
-    toggleMobileDrawer(false);
-    showView('public');
-    showToast('Signed out successfully.');
+    serverLogoutSucceeded = true;
   } catch (error) {
-    showToast(error.message || 'Sign out failed. Please try again.');
+    // Still clear the local workspace; a server-side session may remain until it expires.
   }
+
+  localStorage.removeItem('resq_user');
+  hasActiveSession = false;
+  isDemoMode = false;
+  currentUser = { name: 'RESQ User', role: 'Operator' };
+
+  toggleMobileDrawer(false);
+  showView('public');
+  showToast(serverLogoutSucceeded
+    ? 'Signed out successfully.'
+    : 'Signed out locally. Server session could not be revoked; check your connection.');
 }
 
 
@@ -1203,6 +1236,7 @@ async function handleResqLogout() {
 
     initLogos();
     syncAvatars();
+    restoreResqSession();
     startLoader();
 
 
