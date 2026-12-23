@@ -37,9 +37,10 @@ async function createSession(userId: string, req: any, res: any) {
       ipAddress: req.ip,
     },
   });
+  const isCrossSite = env.COOKIE_SAME_SITE === 'none';
   res.cookie(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
-    secure: env.COOKIE_SECURE,
+    secure: isCrossSite ? true : env.COOKIE_SECURE,
     sameSite: env.COOKIE_SAME_SITE,
     expires: expiresAt,
     path: '/',
@@ -86,7 +87,13 @@ authRouter.post('/login', authLimiter, validate({ body: loginSchema }), async (r
 authRouter.post('/logout', requireAuth, async (req, res, next) => {
   try {
     await prisma.session.update({ where: { id: req.auth!.sessionId }, data: { revokedAt: new Date() } });
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    const isCrossSite = env.COOKIE_SAME_SITE === 'none';
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      secure: isCrossSite ? true : env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAME_SITE,
+      path: '/',
+    });
     await recordAuditEvent({ actorId: req.auth!.userId, actorType: 'user', actionType: 'AUTH_LOGOUT', outcome: 'success' });
     res.json({ message: 'Signed out successfully' });
   } catch (err) { next(err); }
