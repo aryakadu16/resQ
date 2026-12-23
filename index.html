@@ -696,8 +696,7 @@
               <span class="unread-dot"></span>
             </button>
             <button class="avatar" id="top-avatar-d" title="Profile" onclick="navigateDash('settings')">AK</button>
-            <button class="btn btn-outline btn-sm" id="exit-demo-btn-d" onclick="exitDemo()">Exit Demo</button>
-          </div>
+            <button class="btn btn-outline btn-sm hidden" id="exit-demo-btn-d" onclick="exitDemo()">Exit Demo</button> </div>
         </div>
       </header>
 
@@ -1355,29 +1354,53 @@ async function handleResqLogout() {
 }
 
     async function routeAfterAuthentication() {
-      const me = await apiRequest('/auth/me');
-      const memberships = Array.isArray(me.memberships) ? me.memberships : [];
-      if (memberships.length) {
-        try {
-          await loadWorkspaceFromApi();
-          onboardingStep = resqWorkspace?.onboardingStatus === 'COMPLETED' ? 7 : (resqOnboarding.currentStep || 1);
-          if (resqWorkspace?.onboardingStatus === 'COMPLETED') {
-            isDemoMode = false; currentDashPage = 'overview'; showView('dashboard');
-          } else {
-            isDemoMode = false; showView('onboarding');
-          }
-          return;
-              } catch (err) {
-  console.error('Workspace loading failed:', err);
-  isDemoMode = false;
-  currentDashPage = 'overview';
-  showView('dashboard');
-  showToast('Workspace data could not load: ' + (err.message || 'Please refresh and try again.'));
-  return;
-}
-      }
-      resqWorkspace = null; onboardingStep = 1; isDemoMode = false; showView('onboarding');
+  try {
+    const me = await apiRequest('/auth/me');
+    const memberships = Array.isArray(me.memberships)
+      ? me.memberships
+      : [];
+
+    isDemoMode = false;
+
+    if (!memberships.length) {
+      resqWorkspace = null;
+      onboardingStep = 1;
+      showView('onboarding');
+      return;
     }
+
+    try {
+      await loadWorkspaceFromApi();
+
+      onboardingStep =
+        resqWorkspace?.onboardingStatus === 'COMPLETED'
+          ? 7
+          : (resqOnboarding.currentStep || 1);
+
+      if (resqWorkspace?.onboardingStatus === 'COMPLETED') {
+        currentDashPage = 'overview';
+        showView('dashboard');
+      } else {
+        showView('onboarding');
+      }
+
+    } catch (err) {
+      console.error('Workspace loading failed:', err);
+      currentDashPage = 'overview';
+      showView('dashboard');
+      showToast(
+        'Workspace loading failed: ' +
+        (err.message || 'Please refresh and try again.')
+      );
+    }
+
+  } catch (err) {
+    console.error('Authentication check failed:', err);
+    showToast(
+      err.message || 'Unable to verify your session. Please sign in again.'
+    );
+  }
+}
 
     async function restoreResqSession() {
       try {
