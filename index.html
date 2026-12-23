@@ -751,14 +751,21 @@
     const API_BASE_URL = 'https://resq-backend-esy0.onrender.com/api/v1';
 
     async function apiRequest(endpoint, options = {}) {
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(options.headers || {})
-        }
-      });
+  const businessId =
+  resqWorkspace?.businessId ||
+  resqWorkspace?.business?.id ||
+
+   resqWorkspace?.id;
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(businessId ? { 'X-Business-Id': businessId } : {}),
+      ...(options.headers || {})
+    }
+  });
 
       const data = await response.json().catch(() => ({}));
 
