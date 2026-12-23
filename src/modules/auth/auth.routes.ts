@@ -8,9 +8,100 @@ import { validate } from '../../middleware/validate';
 import { recordAuditEvent } from '../../services/audit.service';
 import { AppError, conflict, unauthorized } from '../../utils/errors';
 import { generateOpaqueToken, hashPassword, sha256, verifyPassword } from '../../utils/crypto';
+import { randomBytes } from 'node:crypto';
 
 export const authRouter = Router();
 
+authRouter.get('/google/callback', async (req, res, next) => {
+  try {
+    const { code, state } = req.query;
+    const savedState = req.cookies?.resq_google_state;
+
+    res.clearCookie('resq_google_state', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/api/v1/auth/google'
+    });
+
+    if (
+      !code ||
+      typeof code !== 'string' ||
+      !state ||
+      typeof state !== 'string' ||
+      !savedState ||
+      state !== savedState
+    ) {
+      return res.status(400).send('Invalid Google authentication state');
+    }
+
+    const tokenResponse = await fetch(
+      'https://oauth2.googleapis.com/token',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          code,
+          client_id: process.env.GOOGLE_CLIENT_ID || '',
+          client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
+          redirect_uri: process.env.GOOGLE_CALLBACK_URL || '',
+          grant_type: 'authorization_code'
+        })
+      }
+    );
+
+    const tokens = await tokenResponse.json();
+
+    if (!tokenResponse.ok || !tokens.id_token) {
+      return res.status(401).send('Google authentication failed');
+    }
+
+    const googleResponse = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(tokens.id_token)}`
+    );
+
+    const googleUser = await googleResponse.json();
+
+    if (
+      !googleResponse.ok ||
+      googleUser.aud !== process.env.GOOGLE_CLIENT_ID ||
+      googleUser.email_verified !== 'true' ||
+      !googleUser.email ||
+      !['accounts.google.com', 'https://accounts.google.com'].includes(googleUser.iss)
+    ) {
+      return res.status(401).send('Google account verification failed');
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: googleUser.email }
+    });
+
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(403).send(
+        'No active RESQ account exists for this Google email. Register first.'
+      );
+    }
+
+    const session = await createSession(user.id, req, res);
+
+    await recordAuditEvent({
+      actorId: user.id,
+      actorType: 'user',
+      actionType: 'AUTH_LOGIN',
+      outcome: 'success',
+      metadata: { provider: 'google' }
+    });
+
+    return res.redirect(
+      'https://aryakadu16.github.io/resQ/'
+    );
+
+  } catch (err) {
+    next(err);
+  }
+});
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120).transform((e) => e.toLowerCase()),
