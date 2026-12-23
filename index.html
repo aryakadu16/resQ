@@ -1142,24 +1142,32 @@ async function handleResqLogout() {
 
 
     function navigateDash(page) {
-      currentDashPage = page; renderSidebars();
-      const box = document.getElementById('dash-content');
-      if (page === 'overview') return renderOverview(box);
-      if (page === 'shipments') return renderShipments(globalQuery);
-      if (page === 'ndr') return renderNDR(box);
-      if (page === 'conversations') return renderConversations(box);
-      if (page === 'takeover') return renderTakeover(box);
-      if (page === 'timeline') return renderTimeline(box);
-      if (page === 'analytics') return renderAnalytics(box);
-      if (page === 'integrations') return renderIntegrations(box);
-      if (page === 'imports') return renderImports(box);
-      if (page === 'ai-settings') return renderAISettings(box);
-      if (page === 'brand') return renderBrand(box);
-      if (page === 'team') return renderTeam(box);
-      if (page === 'notifications') return renderNotifications(box);
-      if (page === 'settings') return renderSettings(box);
-      if (page === 'help') return renderHelp(box);
-    }
+  const box = document.getElementById('dash-content');
+  if (!box) return;
+
+  currentDashPage = page;
+  renderSidebars();
+
+  const renderers = {
+    overview: () => renderOverview(box),
+    shipments: () => renderShipments(globalQuery),
+    ndr: () => renderNDR(box),
+    conversations: () => renderConversations(box),
+    takeover: () => renderTakeover(box),
+    timeline: () => renderTimeline(box),
+    analytics: () => renderAnalytics(box),
+    integrations: () => renderIntegrations(box),
+    imports: () => renderImports(box),
+    'ai-settings': () => renderAISettings(box),
+    brand: () => renderBrand(box),
+    team: () => renderTeam(box),
+    notifications: () => renderNotifications(box),
+    settings: () => renderSettings(box),
+    help: () => renderHelp(box)
+  };
+
+  if (renderers[page]) renderers[page]();
+}
 
     function renderOverview(box) {
       const total = SHIPMENTS.length;
@@ -1339,9 +1347,11 @@ async function handleResqLogout() {
             isDemoMode = false; showView('onboarding');
           }
           return;
-        } catch (err) {
-          // An existing login without a completed workspace continues onboarding.
-          onboardingStep = 1; isDemoMode = false; showView('onboarding'); return;
+               } catch (err) {
+          console.error('Workspace loading failed:', err);
+          isDemoMode = false;
+          showToast(err.message || 'Unable to load your workspace. Please try again.');
+          return;
         }
       }
       resqWorkspace = null; onboardingStep = 1; isDemoMode = false; showView('onboarding');
