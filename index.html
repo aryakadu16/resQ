@@ -984,8 +984,8 @@
     }
 
     function beginGoogleOAuth() {
-      window.location.assign(`${API_BASE_URL}/auth/google`);
-    }
+  window.location.href ='https://resq-backend-esy0.onrender.com/api/v1/auth/google';
+}
 
     function collectOnboardingStep() {
       const val = id => document.getElementById(id)?.value?.trim() || '';
