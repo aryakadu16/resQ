@@ -1317,22 +1317,42 @@ async function handleResqLogout() {
       };
     }
 
-    async function loadWorkspaceFromApi() {
-      const current = await apiRequest('/businesses/current');
-      resqWorkspace = current.business || null;
-      const ob = await apiRequest('/onboarding');
-      if (ob.onboarding) {
-        resqOnboarding = ob.onboarding;
-        resqOnboardingDraft = { ...resqOnboardingDraft, ...(ob.onboarding.payload || {}) };
-      }
-      const [shipments, ndr] = await Promise.all([apiRequest('/shipments?page=1&limit=100'), apiRequest('/ndr?page=1&limit=100')]);
-      SHIPMENTS = Array.isArray(shipments.data) ? shipments.data.map(mapApiShipment) : [];
-      NDR_RECORDS = Array.isArray(ndr.data) ? ndr.data : [];
-      if (resqWorkspace?.name) {
-        document.querySelectorAll('[data-workspace-name]').forEach(el => el.textContent = resqWorkspace.name);
-      }
-      return current;
+    async function routeAfterAuthentication() {
+  const me = await apiRequest('/auth/me');
+  const memberships = Array.isArray(me.memberships) ? me.memberships : [];
+
+  if (!memberships.length) {
+    resqWorkspace = null;
+    onboardingStep = 1;
+    isDemoMode = false;
+    showView('onboarding');
+    return;
+  }
+
+  try {
+    await loadWorkspaceFromApi();
+
+    onboardingStep =
+      resqWorkspace?.onboardingStatus === 'COMPLETED'
+        ? 7
+        : (resqOnboarding.currentStep || 1);
+
+    isDemoMode = false;
+
+    if (resqWorkspace?.onboardingStatus === 'COMPLETED') {
+      currentDashPage = 'overview';
+      showView('dashboard');
+    } else {
+      showView('onboarding');
     }
+  } catch (err) {
+    console.error('Workspace loading failed:', err);
+    isDemoMode = false;
+    currentDashPage = 'overview';
+    showView('dashboard');
+    showToast('Workspace loading failed: ' + (err.message || 'Try again.'));
+  }
+}
 
     async function routeAfterAuthentication() {
       const me = await apiRequest('/auth/me');
@@ -1347,10 +1367,12 @@ async function handleResqLogout() {
             isDemoMode = false; showView('onboarding');
           }
           return;
-               } catch (err) {
+              } catch (err) {
   console.error('Workspace loading failed:', err);
   isDemoMode = false;
-  showToast('Login succeeded, but workspace loading failed: ' + (err.message || 'Please try again.'));
+  currentDashPage = 'overview';
+  showView('dashboard');
+  showToast('Workspace data could not load: ' + (err.message || 'Please refresh and try again.'));
   return;
 }
       }
