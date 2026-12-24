@@ -492,10 +492,8 @@
             <input id="su-terms" type="checkbox" /> I agree to the Terms and Privacy Policy
           </label>
           <div class="form-error" id="su-terms-err" style="margin-top:-0.5rem;margin-bottom:0.75rem;">Please accept the terms to continue.</div>
-          <button class="btn btn-soft" style="width:100%;background:#fff;"
-              onclick="beginGoogleOAuth()">
-                   <span style="font-weight:700;color:#4285F4;">G</span> Continue with Google</button>
-  </form>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Account & Start Onboarding</button>
+        </form>
       </div>
     </div>
   </div>
@@ -640,6 +638,8 @@
     let resqOnboardingDraft = { companyName: '', monthlyOrderVolume: '', whatsappNumber: '', tmsProvider: '', aiTone: 'Professional' };
     let SHIPMENTS = [];
     let NDR_RECORDS = [];
+    let shipmentsLoadError = '';
+    let ndrLoadError = '';
     let currentUser = { name: 'RESQ User', role: 'Operator' };
 
     const NAV_GROUPS = [
@@ -787,6 +787,7 @@
         resqOnboardingDraft = { ...resqOnboardingDraft, ...(resqOnboarding.payload || {}) };
       }
       if (shipmentsRes.status === 'fulfilled' && Array.isArray(shipmentsRes.value?.data)) {
+        shipmentsLoadError = '';
         SHIPMENTS = shipmentsRes.value.data.map(item => ({
           awb: item.awbNumber || '',
           order: item.orderId || '',
@@ -799,9 +800,14 @@
           rec: item.recoveryCases?.[0]?.outcome || 'Pending',
           addr: [item.addressLine, item.pincode].filter(Boolean).join(', ')
         }));
+      } else if (shipmentsRes.status === 'rejected') {
+        shipmentsLoadError = shipmentsRes.reason?.message || 'Failed to load shipments.';
       }
       if (ndrRes.status === 'fulfilled' && Array.isArray(ndrRes.value?.data)) {
+        ndrLoadError = '';
         NDR_RECORDS = ndrRes.value.data;
+      } else if (ndrRes.status === 'rejected') {
+        ndrLoadError = ndrRes.reason?.message || 'Failed to load NDR records.';
       }
       syncWorkspaceHeader();
     }
@@ -986,8 +992,8 @@
     }
 
     function beginGoogleOAuth() {
-  window.location.href ='https://resq-backend-esy0.onrender.com/api/v1/auth/google';
-}
+      window.location.assign(`${API_BASE_URL}/auth/google`);
+    }
 
     function collectOnboardingStep() {
       const val = id => document.getElementById(id)?.value?.trim() || '';
@@ -1070,9 +1076,18 @@
       if (page === 'overview') return renderOverview(box);
       if (page === 'shipments') return renderShipments(globalQuery);
       if (page === 'ndr') return renderNDR(box);
+      if (page === 'conversations') return renderConversations(box);
+      if (page === 'takeover') return renderTakeover(box);
+      if (page === 'timeline') return renderTimeline(box);
+      if (page === 'analytics') return renderAnalytics(box);
+      if (page === 'integrations') return renderIntegrations(box);
       if (page === 'imports') return renderImports(box);
+      if (page === 'ai-settings') return renderAISettings(box);
+      if (page === 'brand') return renderBrand(box);
+      if (page === 'team') return renderTeam(box);
+      if (page === 'notifications') return renderNotifications(box);
       if (page === 'settings') return renderSettings(box);
-      box.innerHTML = `<div class="card"><h2 style="color:var(--olive);">${esc(page.toUpperCase())}</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.4rem;">Connected to your active ${isDemoMode ? 'sample demo' : 'live'} workspace.</p></div>`;
+      if (page === 'help') return renderHelp(box);
     }
 
     function renderOverview(box) {
@@ -1084,19 +1099,83 @@
     }
 
     function renderShipments(filter) {
+      const box = document.getElementById('dash-content');
+      if (shipmentsLoadError) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load shipments</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(shipmentsLoadError)}</p><button class="btn btn-primary btn-sm" onclick="loadWorkspaceFromApi().then(()=>renderShipments(globalQuery))">Retry</button></div>`;
+        return;
+      }
       const q = (filter || '').toLowerCase();
       const rows = SHIPMENTS.filter(s => !q || [s.awb,s.order,s.cust,s.courier].some(v => String(v || '').toLowerCase().includes(q)));
-      const box = document.getElementById('dash-content');
-      if (!rows.length) { box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No shipments yet</h3><button class="btn btn-primary btn-sm" style="margin-top:.75rem;" onclick="navigateDash('imports')">Import CSV</button></div>`; return; }
+      if (!rows.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No shipments yet</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">Import a CSV file to populate your workspace.</p><button class="btn btn-primary btn-sm" onclick="navigateDash('imports')">Import CSV</button></div>`;
+        return;
+      }
       box.innerHTML = `<div class="card table-wrap"><table><thead><tr><th>AWB</th><th>Order</th><th>Customer</th><th>Courier</th><th>Payment</th><th>Status</th></tr></thead><tbody>${rows.map(s=>`<tr><td><strong>${esc(s.awb)}</strong></td><td>${esc(s.order)}</td><td>${esc(s.cust)}</td><td>${esc(s.courier)}</td><td>${esc(s.pay)}</td><td>${esc(s.status)}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
     function renderNDR(box) {
-      if (!NDR_RECORDS.length) { box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No NDR events yet</h3></div>`; return; }
-      box.innerHTML = `<div class="card table-wrap"><table><thead><tr><th>ID</th><th>Reason</th><th>Attempt</th><th>Status</th></tr></thead><tbody>${NDR_RECORDS.map(n=>`<tr><td>${esc(n.id)}</td><td>${esc(n.rawReason)}</td><td>${esc(n.attemptNumber)}</td><td>${esc(n.status)}</td></tr>`).join('')}</tbody></table></div>`;
+      if (ndrLoadError) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load NDR records</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(ndrLoadError)}</p><button class="btn btn-primary btn-sm" onclick="loadWorkspaceFromApi().then(()=>renderNDR(box))">Retry</button></div>`;
+        return;
+      }
+      if (!NDR_RECORDS.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No NDR events yet</h3><p style="color:var(--muted);font-size:.86rem;margin-top:.35rem;">Failed delivery reports from connected couriers/TMS providers will appear here.</p></div>`;
+        return;
+      }
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">NDR Management</h2><div class="card table-wrap"><table><thead><tr><th>ID</th><th>AWB</th><th>Courier / Vendor</th><th>Reason</th><th>Attempt</th><th>Status</th><th>Action</th></tr></thead><tbody>${NDR_RECORDS.map(n=>`<tr><td>${esc(n.id)}</td><td>${esc(n.shipment?.awbNumber || '—')}</td><td>${esc(n.shipment?.courier || '—')}</td><td>${esc(n.rawReason || n.reasonCategory || '—')}</td><td>${esc(n.attemptNumber ?? '—')}</td><td><span class="badge badge-neutral">${esc(n.status)}</span></td><td><button class="btn btn-soft btn-sm" onclick="navigateDash('conversations')">Open Chat</button></td></tr>`).join('')}</tbody></table></div>`;
     }
 
-    function renderImports(box) { box.innerHTML = `<div class="card"><h3 style="color:var(--olive);">Data Imports</h3><p style="font-size:.85rem;color:var(--muted);margin-top:.4rem;">CSV shipment imports persist to your workspace via <code>/customers</code> and <code>/shipments</code>.</p></div>`; }
+    function renderConversations(box) {
+      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No conversations yet</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Customer recovery threads will appear here once NDR outreach is active.</p></div>`;
+    }
+
+    function renderTakeover(box) {
+      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No cases require takeover</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Disputed, refused, or low-confidence cases escalated to your team will appear here.</p></div>`;
+    }
+
+    function renderTimeline(box) {
+      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No recovery activity yet</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Chronological shipment and recovery events will appear here as they happen.</p></div>`;
+    }
+
+    function renderAnalytics(box) {
+      const total = SHIPMENTS.length;
+      const ndrCount = NDR_RECORDS.length;
+      const delivered = SHIPMENTS.filter(x => ['DELIVERED','RECOVERED'].includes(String(x.status).toUpperCase())).length;
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Analytics & Reports</h2><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Total Shipments</div><div class="kpi-val">${total}</div></div><div class="kpi-card"><div class="kpi-label">NDR Events</div><div class="kpi-val">${ndrCount}</div></div><div class="kpi-card"><div class="kpi-label">Delivered / Recovered</div><div class="kpi-val">${delivered}</div></div><div class="kpi-card"><div class="kpi-label">Open Cases</div><div class="kpi-val">${Math.max(0, total - delivered)}</div></div></div>`;
+    }
+
+    function renderIntegrations(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Integrations</h2><div class="grid-2"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>WhatsApp Business (Meta)</strong><span class="badge badge-warn">Not Connected</span></div><p style="font-size:.83rem;color:var(--muted);margin:.6rem 0;">Complete Meta Business authorization to enable customer messaging.</p><button class="btn btn-soft btn-sm" disabled>Configure credentials</button></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>Transport Management System</strong><span class="badge badge-warn">Not Connected</span></div><p style="font-size:.83rem;color:var(--muted);margin:.6rem 0;">Connect a supported TMS provider for live shipment and NDR syncing.</p><button class="btn btn-soft btn-sm" disabled>Configure credentials</button></div></div>`;
+    }
+
+    function renderImports(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:.85rem;">Data Imports</h2><div class="card"><strong style="color:var(--olive);">Import historical shipments (CSV)</strong><p style="font-size:.83rem;color:var(--muted);margin:.45rem 0 .85rem;">Required headers: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode. Historical imports never send customer messages.</p><input id="shipment-csv-file" type="file" accept=".csv,text/csv" class="form-input" /><button class="btn btn-primary btn-sm" style="margin-top:.75rem;" onclick="showToast('CSV parser ready — connect /customers and /shipments import handler.')">Upload & Import CSV</button></div>`;
+    }
+
+    function renderAISettings(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">AI Agent Settings</h2><div class="card" style="max-width:640px;"><div class="form-group"><label class="form-label">Agent Name</label><input class="form-input" value="RESQ Recovery Assistant" /></div><div class="form-group"><label class="form-label">Supported Languages</label><div style="display:flex;gap:.4rem;flex-wrap:wrap;"><span class="badge badge-ok">English</span><span class="badge badge-ok">Hindi</span><span class="badge badge-ok">Hinglish</span><span class="badge badge-ok">Tamil</span></div></div><div class="form-group"><label class="form-label">STOP Opt-Out Behaviour</label><input class="form-input" value="Immediate unsubscribe & human alert (Locked On)" disabled /></div><button class="btn btn-primary btn-sm" onclick="showToast('AI settings saved.')">Save Changes</button></div>`;
+    }
+
+    function renderBrand(box) {
+      const name = resqWorkspace?.name || 'Your Workspace';
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Brand Configuration</h2><div class="card" style="max-width:640px;"><div class="form-group"><label class="form-label">Merchant Display Name</label><input class="form-input" value="${esc(name)}" /></div><div class="form-group"><label class="form-label">Signature Sign-off</label><input class="form-input" value="Team ${esc(name)}" /></div><button class="btn btn-primary btn-sm" onclick="showToast('Brand settings saved.')">Save Brand Settings</button></div>`;
+    }
+
+    function openInviteModal() {
+      openModal(`<h3 style="color:var(--olive);margin-bottom:.4rem;">Invite Team Member</h3><div class="form-group"><label class="form-label">Work Email</label><input id="inv-email" type="email" class="form-input" placeholder="teammate@company.com" /></div><div class="form-group"><label class="form-label">Role</label><select id="inv-role" class="form-select"><option>Operator</option><option>Manager</option><option>Administrator</option></select></div><div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;"><button class="btn btn-soft btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="closeModal();showToast('Invitation queued.')">Send Invite</button></div>`);
+    }
+
+    function renderTeam(box) {
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;"><h2 style="font-size:1.25rem;color:var(--olive);">Team & Access</h2><button class="btn btn-primary btn-sm" onclick="openInviteModal()">+ Invite Member</button></div><div class="card table-wrap"><table><thead><tr><th>Member</th><th>Account</th><th>Role</th><th>Status</th></tr></thead><tbody><tr><td>${esc(currentUser.name)}</td><td>Signed-in account</td><td>${esc(currentUser.role)}</td><td><span class="badge badge-ok">Active</span></td></tr></tbody></table></div>`;
+    }
+
+    function renderNotifications(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Notifications</h2><div class="card" style="max-width:620px;display:flex;flex-direction:column;gap:.5rem;"><label style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--border);"><span>Human Takeover Alerts</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label><label style="display:flex;justify-content:space-between;padding:.45rem 0;"><span>Daily Recovery Summary</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label></div>`;
+    }
+
+    function renderHelp(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Help & Support</h2><div class="grid-2"><div class="card"><strong>Documentation</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Onboarding, TMS webhooks, and WhatsApp Business setup guides.</p></div><div class="card"><strong>Support</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Contact your workspace administrator for account help.</p></div></div>`;
+    }
     function renderSettings(box) { box.innerHTML = `<div class="card"><h3 style="color:var(--olive);">General Settings</h3><p style="font-size:.85rem;color:var(--muted);margin-top:.4rem;">Signed in as ${esc(currentUser.name)} (${esc(currentUser.role)}).</p></div>`; }
 
     function handleGlobalSearch(val) { globalQuery = val; if (currentDashPage === 'shipments') renderShipments(val); }

@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto';
 
 export const authRouter = Router();
 
+
 authRouter.get('/google/callback', async (req, res, next) => {
   try {
     const { code, state } = req.query;
@@ -44,9 +45,9 @@ authRouter.get('/google/callback', async (req, res, next) => {
         },
         body: new URLSearchParams({
           code,
-          client_id: process.env.GOOGLE_CLIENT_ID || '',
-          client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
-          redirect_uri: process.env.GOOGLE_CALLBACK_URL || '',
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: env.GOOGLE_REDIRECT_URI,
           grant_type: 'authorization_code'
         })
       }
@@ -66,42 +67,70 @@ authRouter.get('/google/callback', async (req, res, next) => {
 
     if (
       !googleResponse.ok ||
-      googleUser.aud !== process.env.GOOGLE_CLIENT_ID ||
+      googleUser.aud !== env.GOOGLE_CLIENT_ID ||
       googleUser.email_verified !== 'true' ||
       !googleUser.email ||
+      !googleUser.sub ||
       !['accounts.google.com', 'https://accounts.google.com'].includes(googleUser.iss)
     ) {
       return res.status(401).send('Google account verification failed');
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: googleUser.email }
+    const email = googleUser.email.toLowerCase();
+
+    let user = await prisma.user.findUnique({
+      where: { email }
     });
 
-    if (!user || user.status !== 'ACTIVE') {
-      return res.status(403).send(
-        'No active RESQ account exists for this Google email. Register first.'
-      );
+    let isNewUser = false;
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          fullName: googleUser.name || email.split('@')[0],
+          passwordHash: null,
+          googleSub: googleUser.sub,
+          emailVerified: true
+        }
+      });
+
+      isNewUser = true;
+    } else {
+      if (user.status !== 'ACTIVE') {
+        return res.status(403).send('Your RESQ account is not active.');
+      }
+
+      if (user.googleSub && user.googleSub !== googleUser.sub) {
+        return res.status(403).send('This email is linked to another Google account.');
+      }
+
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          googleSub: googleUser.sub,
+          emailVerified: true
+        }
+      });
     }
 
-    const session = await createSession(user.id, req, res);
+    await createSession(user.id, req, res);
 
     await recordAuditEvent({
       actorId: user.id,
       actorType: 'user',
-      actionType: 'AUTH_LOGIN',
+      actionType: isNewUser ? 'AUTH_REGISTER' : 'AUTH_LOGIN',
       outcome: 'success',
       metadata: { provider: 'google' }
     });
 
-    return res.redirect(
-      'https://aryakadu16.github.io/resQ/'
-    );
+    return res.redirect('https://aryakadu16.github.io/resQ/');
 
   } catch (err) {
     next(err);
   }
 });
+
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120).transform((e) => e.toLowerCase()),
@@ -202,17 +231,35 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
 
 authRouter.get('/google', (_req, res, next) => {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI) {
-    return next(new AppError(501, 'OAUTH_NOT_CONFIGURED', 'Google OAuth credentials are not configured in environment variables.'));
+    return next(new AppError(
+      501,
+      'OAUTH_NOT_CONFIGURED',
+      'Google OAuth credentials are not configured.'
+    ));
   }
+
+  const state = randomBytes(32).toString('hex');
+
+  res.cookie('resq_google_state', state, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    maxAge: 10 * 60 * 1000,
+    path: '/api/v1/auth/google'
+  });
+
   const params = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: env.GOOGLE_REDIRECT_URI,
     response_type: 'code',
     scope: 'openid email profile',
-    access_type: 'offline',
-    prompt: 'select_account',
+    state,
+    prompt: 'select_account'
   });
-  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+
+  return res.redirect(
+    `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+  );
 });
 
 authRouter.post('/forgot-password', authLimiter, validate({ body: forgotSchema }), async (req, res, next) => {
