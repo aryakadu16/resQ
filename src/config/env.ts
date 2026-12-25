@@ -23,6 +23,12 @@ const envSchema = z.object({
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().optional().default(''),
   WHATSAPP_WEBHOOK_SECRET: z.string().optional().default(''),
   TMS_WEBHOOK_SECRET: z.string().optional().default(''),
+  DELLIVERY_TMS_BASE_URL: z.string().url().default('https://d2fx6o52qv8n2b.cloudfront.net'),
+  DELLIVERY_TMS_API_KEY: z.string().optional().default(''),
+  DELLIVERY_TMS_TENANT_ID: z.string().optional().default(''),
+  DELLIVERY_TMS_ENABLED: z.coerce.boolean().default(false),
+  DELLIVERY_TMS_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
+  ENABLE_EVAL_ENDPOINTS: z.coerce.boolean().default(false),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -115,3 +115,54 @@ In many businesses, NDR recovery is still handled manually through disconnected 
 4. Which recovery actions are permitted per client policy (e.g., rescheduling, address edit, COD-to-prepaid conversion)?
 5. What exact fields and status codes are available from each delivery partner?
 6. Which TMS events officially confirm a successful recovery?
+
+# RESQ | Dellivery NDR Rescue — Discovery & Pilot Brief
+
+## 1. Users & Stakeholders
+- **Ritu Malhotra** — Head of Last-Mile Operations, Dellivery (pilot sponsor, RTO & cost-per-rescue owner).
+- **Karan** — TMS Engineer (API integration, rate limits, idempotency, webhook reliability).
+- **Fatima** — NDR Desk Lead, 40-person Gurugram operations team (human takeover, escalations, daily queue).
+- **Pilot D2C Brands** — Wakefit, Plum, boAt, Sugar Cosmetics, Mamaearth, Bewakoof, Snitch, Lenskart Lite, The Souled Store, Bombay Shaving Co.
+- **End Customers** — Communicating in English, Hinglish (Roman script), Hindi (Devanagari), and Tamil.
+
+## 2. Existing NDR Process & Core Problem
+- Roughly **18%** of COD shipments fail on the first delivery attempt (NDR).
+- The Gurugram NDR desk currently calls customers manually from spreadsheets, reaching only **~35%**—often after the parcel is already marked for return.
+- Each Return-to-Origin (RTO) costs the brand **INR 150–200** in two-way freight, driving brand churn.
+
+## 3. Proposed Workflow
+1. **Ingest:** Poll Dellivery TMS (`GET /v1/ndr?status=open&page=1&per_page=50`) at ≤30 req/min alongside webhook ingestion so dropped webhooks never lose events.
+2. **Reach (<30 min):** Message the customer in their preferred/detected language (`en`, `hinglish`, `hi`, `ta`).
+3. **Resolve:** Use a deterministic state machine to collect slot/date, corrected address (line1, landmark, city, 6-digit pincode), COD-to-prepaid confirmation, or cancellation/RTO confirmation.
+4. **Validate:** Enforce Asia/Kolkata dates (today to +3 days, no Sundays, slots `morning|afternoon|evening`) and verify pincode serviceability (`GET /v1/pincodes/{pincode}`) before address write-back.
+5. **Safe Write-Back:** Persist a unique `Idempotency-Key` before calling Dellivery write endpoints; reconcile timeouts via `GET /v1/shipments/{awb}` to prevent duplicate reattempt bookings.
+6. **Operate:** Surface live NDR events, conversations, timelines, failed writes, and human takeover controls in the RESQ dashboard.
+
+## 4. Success Metrics (4-Week Pilot)
+| Metric | Baseline | 4-Week Target |
+|---|---|---|
+| Pilot brand RTO rate | 31% | **< 24%** |
+| Re-attempt success rate | — | **> 70%** |
+| Median time to resolve | Manual (>hours) | **< 2 hours** |
+| Operating cost per rescued shipment | — | **< INR 10** |
+
+## 5. Scope & Non-Scope
+- **In Scope:** Dellivery TMS polling + idempotent write-back, multilingual deterministic agent, STOP suppression, human takeover, eval API (`/api/eval/conversations`), 300-conversation eval harness, ops dashboard wiring.
+- **Out of Scope:** Unvalidated LLM write-back, discounts/refunds/free-delivery promises, live WhatsApp Business billing/templates until Meta credentials are connected.
+
+## 6. Technical Assumptions, Risks & Mitigations
+- **TMS instability & 500s / 429s:** Shared 30 req/min limiter, exponential backoff with jitter on 5xx, `Retry-After` honoring on 429.
+- **Duplicate reattempts:** Pre-persisted `Idempotency-Key` + `GET /v1/shipments/{awb}` reconciliation on ambiguous timeouts.
+- **Dropped webhooks:** Continuous polling remains active even when webhooks are registered.
+
+## 7. Privacy & Safety
+- Zero customer phone numbers, addresses, or API keys in structured logs or third-party AI prompts.
+- Immediate `STOP` suppression persisted locally and synced to `POST /v1/shipments/{awb}/opt-out`.
+- Strict no-promise guardrail: never promise discounts, refunds, or free delivery.
+- Human takeover pauses automated replies until explicitly resumed by authorized ops staff.
+
+## 8. Four-Week Measurement Plan
+- **Week 1:** Sandbox verification, evaluation harness pass, shadow-mode polling.
+- **Week 2:** Controlled pilot on 2 brands with daily Gurugram desk review of escalations and TMS write errors.
+- **Week 3:** Expand to remaining pilot brands; tune Tamil/Hindi/Hinglish prompts and reminder timing.
+- **Week 4:** Final RTO delta, re-attempt success, median resolution time, and cost-per-rescued-shipment audit for finance sign-off.

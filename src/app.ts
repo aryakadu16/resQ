@@ -23,6 +23,7 @@ import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { auditRouter } from './modules/audit/audit.routes';
 import { supportRouter } from './modules/support/support.routes';
+import { evalRouter } from './modules/eval/eval.routes';
 
 export function createApp() {
   const app = express();
@@ -63,6 +64,9 @@ export function createApp() {
   api.use('/audit', auditRouter);
   api.use('/support', supportRouter);
 
+  if (env.ENABLE_EVAL_ENDPOINTS) {
+    app.use('/api/eval', evalRouter);
+  }
   app.use(env.API_PREFIX, api);
   app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found' } }));
   app.use(errorHandler);

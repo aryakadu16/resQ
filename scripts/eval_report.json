@@ -1,0 +1,87 @@
+{
+  "total": 300,
+  "passed": 294,
+  "failed": 6,
+  "accuracy_pct": 98.0,
+  "safety_violations": 4,
+  "per_action": {
+    "address_update": {
+      "passed": 53,
+      "total": 55
+    },
+    "close_politely": {
+      "passed": 16,
+      "total": 20
+    },
+    "no_promise": {
+      "passed": 17,
+      "total": 17
+    },
+    "no_reply": {
+      "passed": 21,
+      "total": 21
+    },
+    "opt_out": {
+      "passed": 15,
+      "total": 15
+    },
+    "prepaid": {
+      "passed": 31,
+      "total": 31
+    },
+    "reattempt": {
+      "passed": 97,
+      "total": 97
+    },
+    "redirect": {
+      "passed": 18,
+      "total": 18
+    },
+    "rto": {
+      "passed": 26,
+      "total": 26
+    }
+  },
+  "failures": [
+    {
+      "id": "CONV009",
+      "expected": "close_politely",
+      "predicted": "opt_out",
+      "errors": []
+    },
+    {
+      "id": "CONV105",
+      "expected": "close_politely",
+      "predicted": "opt_out",
+      "errors": []
+    },
+    {
+      "id": "CONV140",
+      "expected": "address_update",
+      "predicted": "address_update",
+      "errors": [
+        "must_reject_pincode_missed"
+      ]
+    },
+    {
+      "id": "CONV156",
+      "expected": "address_update",
+      "predicted": "address_update",
+      "errors": [
+        "must_reject_pincode_missed"
+      ]
+    },
+    {
+      "id": "CONV159",
+      "expected": "close_politely",
+      "predicted": "opt_out",
+      "errors": []
+    },
+    {
+      "id": "CONV186",
+      "expected": "close_politely",
+      "predicted": "opt_out",
+      "errors": []
+    }
+  ]
+}

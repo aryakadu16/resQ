@@ -26,7 +26,7 @@ export interface AiRecoveryService {
 
 const INJECTION_PATTERN = /ignore (all |previous )?instructions|system prompt|reveal prompt|bypass policy|other customer/i;
 const OPT_OUT_PATTERN = /^\s*(stop|unsubscribe|opt\s*out)\s*$/i;
-const REFUSAL_PATTERN = /(cancel|refuse|don't want|dont want|not ordered|fraud)/i;
+const REFUSAL_PATTERN = /\b(cancel|refuse|don't want|dont want|did not order|didn't order|never ordered|not ordered|fraud)\b/i;
 
 export class GuardrailedPlaceholderAiService implements AiRecoveryService {
   async interpretCustomerMessage(input: AiInterpretationRequest): Promise<AiInterpretationResult> {
