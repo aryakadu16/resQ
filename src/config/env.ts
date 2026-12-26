@@ -33,6 +33,10 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url().optional().default('https://aryakadu16.github.io'),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().optional().default('gemini-3.5-flash-lite'),
+  PHONE_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, 'PHONE_ENCRYPTION_KEY must be a 64-character hex string (32 bytes).')
+    .optional(),
   ENABLE_EVAL_ENDPOINTS: z.coerce.boolean().default(false),
 });
 
