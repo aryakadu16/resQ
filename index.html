@@ -122,6 +122,46 @@
     .form-error.show { display: block; }
     .divider-or { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; font-size: 0.76rem; color: var(--muted); }
     .divider-or::before, .divider-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .auth-secondary-action,
+    .auth-secondary-action:hover,
+    .auth-secondary-action:focus,
+    .auth-secondary-action:visited,
+    .auth-secondary-action:active {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--olive);
+      background: transparent;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .auth-secondary-action:hover {
+      background: var(--sand-light);
+      border-color: var(--sand);
+      color: var(--olive-dark);
+    }
+    .auth-secondary-action:focus-visible {
+      outline: 2px solid var(--olive);
+      outline-offset: 2px;
+      background: var(--sand-light);
+    }
+    .auth-secondary-action.demo-pill {
+      width: 100%;
+      border-color: var(--border);
+      background: var(--ivory-pure);
+      font-weight: 600;
+      padding: 0.5rem 0.95rem;
+    }
+    .auth-secondary-action.demo-pill:hover {
+      border-color: var(--olive);
+      background: var(--sand-light);
+    }
 
     .onboard-steps { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 1.25rem; }
     .onboard-pill { padding: 0.4rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border); background: var(--ivory-pure); color: var(--muted); white-space: nowrap; }
@@ -129,14 +169,20 @@
     .onboard-pill.done { background: var(--olive); color: var(--ivory); border-color: var(--olive); }
 
     #view-dashboard { display: flex; align-items: stretch; background: var(--ivory); height: 100vh; overflow: hidden; }.dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1rem 0.9rem; overflow-y: auto; }
-    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1.15rem 0.95rem 0.9rem; overflow-y: auto; }
-    .dash-nav { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1rem; margin-top: 1rem; margin-bottom: 0.85rem; }
-    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; color: var(--sand); text-transform: uppercase; padding: 0 0.65rem; margin-bottom: 0.35rem; }
-    .nav-group-items { display: flex; flex-direction: column; gap: 5px; }
-    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.46rem 0.65rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }
-    .nav-item:hover { background: var(--olive-soft); color: #fff; }.nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
-    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
-    .dash-profile { border-top: 1px solid rgba(216, 191, 160, 0.22); padding-top: 0.65rem; margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 0.7rem 0.85rem 0.65rem; overflow-y: auto; }
+    .dash-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 0.35rem; margin: 0.45rem 0; }
+    .nav-group-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; color: var(--sand); text-transform: uppercase; padding: 0 0.55rem; margin-bottom: 0.12rem; line-height: 1.2; }
+    .nav-group-items { display: flex; flex-direction: column; gap: 1px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0.55rem; border-radius: 6px; font-size: 0.82rem; font-weight: 500; line-height: 1.25; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }
+    .nav-item:hover { background: var(--olive-soft); color: #fff; }
+    .nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
+    .nav-item svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.9; }
+    .dash-profile { flex-shrink: 0; border-top: 1px solid rgba(216, 191, 160, 0.22); padding-top: 0.5rem; margin-top: 0.35rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    @media (max-height: 760px) and (min-width: 1025px) {
+      .dash-sidebar { padding: 0.5rem 0.8rem 0.5rem; }
+      .dash-nav { gap: 0.2rem; margin: 0.3rem 0; }
+      .nav-item { padding: 0.22rem 0.5rem; font-size: 0.79rem; }
+    }
     .avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--sand); color: var(--olive); font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(38, 59, 54, 0.15); }
     .profile-menu-wrap { position: relative; display: inline-flex; }
     .profile-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 190px; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 10px; box-shadow: 0 10px 28px rgba(27, 43, 39, 0.16); padding: 0.35rem; z-index: 110; display: flex; flex-direction: column; gap: 2px; }
@@ -433,8 +479,8 @@
         <div style="border-top:1px solid var(--border);margin-top:1.1rem;padding-top:0.95rem;text-align:center;font-size:0.84rem;color:var(--muted);">
           Don't have an account? <button type="button" style="color:var(--terracotta);font-weight:600;" onclick="showView('signup')">Create One</button>
         </div>
-        <div style="text-align:center;margin-top:0.65rem;">
-          <button type="button" style="font-size:0.78rem;color:var(--olive);text-decoration:underline;" onclick="enterDemo()">Explore Sample Demo</button>
+        <div style="margin-top:0.75rem;">
+          <button type="button" class="auth-secondary-action demo-pill" onclick="enterDemo()">Explore RESQ Demo <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </div>
@@ -507,8 +553,8 @@
         <div style="border-top:1px solid var(--border);margin-top:1.1rem;padding-top:0.9rem;text-align:center;font-size:0.84rem;color:var(--muted);">
           Already have an account? <button type="button" style="color:var(--terracotta);font-weight:600;" onclick="showView('signin')">Sign In</button>
         </div>
-        <div style="text-align:center;margin-top:0.55rem;">
-          <button type="button" style="font-size:0.8rem;color:var(--olive);text-decoration:underline;" onclick="showView('public')">← Back to Website</button>
+        <div style="text-align:center;margin-top:0.6rem;">
+          <button type="button" class="auth-secondary-action" onclick="showView('public')"><span aria-hidden="true">←</span> Back to Website</button>
         </div>
       </div>
     </div>
@@ -1215,8 +1261,8 @@
       document.getElementById('onboard-card').innerHTML = `<div class="section-eyebrow">Step ${onboardingStep} of 7</div><h3 style="font-family:var(--serif);font-size:1.75rem;color:var(--olive);margin-bottom:.75rem;">${OB_STEPS[onboardingStep-1]}</h3>${bodies[onboardingStep]}<div style="display:flex;justify-content:space-between;margin-top:1.25rem;"><button class="btn btn-soft btn-sm" ${onboardingStep===1?'disabled':''} onclick="onboardingStep--;renderOnboarding()">Back</button>${onboardingStep<7?`<button class="btn btn-primary btn-sm" onclick="advanceOnboarding()">Continue →</button>`:`<button class="btn btn-primary btn-sm" onclick="finishOnboarding()">Activate RESQ</button>`}</div>`;
     }
 
-    function buildSidebarHTML(isMobile) {
-      return `<div style="display:flex;align-items:center;justify-content:space-between;"><button class="brand-lockup" onclick="showView('public');toggleMobileDrawer(false);"><span class="brand-box" style="background:var(--olive-soft);border-color:rgba(216,191,160,0.4);">${resqLogoSVG(18,true)}</span><span class="brand-word light">RESQ</span></button>${isMobile?`<button style="color:var(--ivory);font-size:1.4rem;" onclick="toggleMobileDrawer(false)">×</button>`:''}</div><nav class="dash-nav">${NAV_GROUPS.map(g=>`<div><div class="nav-group-label">${g.label}</div><div class="nav-group-items">${g.items.map(it=>`<button class="nav-item ${currentDashPage===it.id?'active':''}" onclick="navigateDash('${it.id}');toggleMobileDrawer(false);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${it.icon}</svg><span>${it.label}</span></button>`).join('')}</div></div>`).join('')}</nav>${isDemoMode && !hasActiveSession ? `<button class="btn btn-sm" style="width:100%;margin-top:0.4rem;border:1px solid rgba(216,191,160,0.45);color:var(--sand);background:transparent;" onclick="toggleMobileDrawer(false);exitDemo();">Exit Demo</button>` : ''}<div class="dash-profile"><div style="display:flex;align-items:center;gap:0.55rem;"><span class="avatar">${getInitials(currentUser.name)}</span><div><div style="font-size:0.78rem;font-weight:600;color:var(--ivory);">${esc(currentUser.name)}</div><div style="font-size:0.68rem;color:var(--sand);">${esc(currentUser.role)}</div></div></div><button title="Sign out" style="color:var(--sand);font-size:0.9rem;" onclick="handleResqLogout()">↪</button></div>`;
+function buildSidebarHTML(isMobile) {
+      return `<div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;"><button class="brand-lockup" onclick="showView('public');toggleMobileDrawer(false);"><span class="brand-box" style="background:var(--olive-soft);border-color:rgba(216,191,160,0.4);">${resqLogoSVG(18,true)}</span><span class="brand-word light">RESQ</span></button>${isMobile?`<button style="color:var(--ivory);font-size:1.4rem;" onclick="toggleMobileDrawer(false)">×</button>`:''}</div><nav class="dash-nav">${NAV_GROUPS.map(g=>`<div><div class="nav-group-label">${g.label}</div><div class="nav-group-items">${g.items.map(it=>`<button class="nav-item ${currentDashPage===it.id?'active':''}" onclick="navigateDash('${it.id}');toggleMobileDrawer(false);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${it.icon}</svg><span>${it.label}</span></button>`).join('')}</div></div>`).join('')}</nav>${isDemoMode && !hasActiveSession ? `<button class="btn btn-sm" style="flex-shrink:0;width:100%;padding:0.32rem 0.65rem;margin-top:0.2rem;border:1px solid rgba(216,191,160,0.45);color:var(--sand);background:transparent;" onclick="toggleMobileDrawer(false);exitDemo();">Exit Demo</button>` : ''}<div class="dash-profile"><div style="display:flex;align-items:center;gap:0.55rem;"><span class="avatar">${getInitials(currentUser.name)}</span><div><div style="font-size:0.78rem;font-weight:600;color:var(--ivory);">${esc(currentUser.name)}</div><div style="font-size:0.68rem;color:var(--sand);">${esc(currentUser.role)}</div></div></div><button title="Sign out" style="color:var(--sand);font-size:0.9rem;" onclick="handleResqLogout()">↪</button></div>`;
     }
     function renderSidebars() { document.getElementById('dash-sidebar-desktop').innerHTML = buildSidebarHTML(false); document.getElementById('dash-sidebar-mobile').innerHTML = buildSidebarHTML(true); }
     function toggleMobileDrawer(open) {
