@@ -31,6 +31,8 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional().default(''),
   INVITATION_FROM_EMAIL: z.string().optional().default(''),
   FRONTEND_URL: z.string().url().optional().default('https://aryakadu16.github.io'),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default('gemini-3.5-flash-lite'),
   ENABLE_EVAL_ENDPOINTS: z.coerce.boolean().default(false),
 });
 

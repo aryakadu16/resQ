@@ -2319,7 +2319,7 @@ function buildSidebarHTML(isMobile) {
       return 'Could you clarify a bit? Are you asking about a shipment status, pending NDRs, a customer conversation, or a workspace setting?';
     }
 
-    function sendAssistantMsg(e) {
+    async function sendAssistantMsg(e) {
       e.preventDefault();
       const inp = document.getElementById('assist-input');
       const btn = document.getElementById('assist-send-btn');
@@ -2332,6 +2332,11 @@ function buildSidebarHTML(isMobile) {
       u.style.whiteSpace = 'pre-wrap';
       u.textContent = txt;
       body.appendChild(u);
+
+      const historySnapshot = assistantHistory.slice(-12).map(h => ({
+        role: h.role === 'bot' ? 'model' : 'user',
+        text: h.text
+      }));
       assistantHistory.push({ role: 'user', text: txt });
       inp.value = '';
       if (btn) btn.disabled = true;
@@ -2342,13 +2347,43 @@ function buildSidebarHTML(isMobile) {
       body.appendChild(typing);
       body.scrollTop = body.scrollHeight;
 
-      setTimeout(() => {
-        const reply = buildAssistantReply(txt);
+      try {
+        const endpoint = hasActiveSession && !isDemoMode ? '/assistant/chat' : '/assistant/demo-chat';
+        const openNdrs = NDR_RECORDS.filter(n => !['RESOLVED', 'CLOSED'].includes(String(n.status).toUpperCase()));
+        const delivered = SHIPMENTS.filter(s => ['DELIVERED', 'RECOVERED'].includes(String(s.status).toUpperCase())).length;
+
+        const res = await apiRequest(endpoint, {
+          method: 'POST',
+          skipTenant: endpoint === '/assistant/demo-chat',
+          body: JSON.stringify({
+            message: txt,
+            history: historySnapshot,
+            mode: endpoint === '/assistant/demo-chat' ? 'demo' : 'live',
+            ...(endpoint === '/assistant/demo-chat' ? {
+              demoContext: {
+                shipmentCount: SHIPMENTS.length,
+                deliveredCount: delivered,
+                ndrCount: NDR_RECORDS.length,
+                openNdrCount: openNdrs.length,
+                topPendingNdrs: openNdrs.slice(0, 5).map(n => `${n.shipment?.awbNumber || 'AWB'} (${n.reasonCategory || n.status})`)
+              }
+            } : {})
+          })
+        });
+
+        const reply = res?.reply || 'Sorry, I could not generate a response right now.';
         typing.textContent = reply;
+        typing.style.whiteSpace = 'pre-wrap';
         assistantHistory.push({ role: 'bot', text: reply });
+      } catch (err) {
+        typing.className = 'assist-msg bot error';
+        typing.textContent = err.status === 503
+          ? 'AI Assistant is not configured yet (missing GEMINI_API_KEY on the backend).'
+          : (err.message || 'Unable to reach AI Assistant right now. Please try again.');
+      } finally {
         body.scrollTop = body.scrollHeight;
         if (btn) btn.disabled = false;
-      }, 220);
+      }
     }
     function toggleFaq(btn) {
       const ans = btn.nextElementSibling; const ind = btn.querySelector('.faq-ind');
