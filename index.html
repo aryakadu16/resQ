@@ -462,8 +462,9 @@
     .assist-msg { padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.8rem; line-height: 1.4; }
     .assist-msg.bot { background: var(--ivory); color: var(--text); align-self: flex-start; border: 1px solid var(--border); }
     .assist-msg.user { background: var(--sand-light); color: var(--olive); align-self: flex-end; }
-    .assist-foot { display: flex; gap: 0.4rem; padding: 0.65rem; border-top: 1px solid var(--border); }
-
+    .assist-foot { display: flex; gap: 0.4rem; padding: 0.65rem; border-top: 1px solid var(--border); align-items: flex-end; }
+    .assist-msg.error { background: #F4DCD8; color: #8A2C20; border: 1px solid #E5B9B2; }
+    .conv-msg-time { font-size: 0.68rem; opacity: 0.7; margin-top: 0.2rem; text-align: right; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(27, 43, 39, 0.55); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 1rem; }
     .modal-box { width: 100%; max-width: 460px; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 14px; padding: 1.5rem; }
     #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--olive); color: var(--ivory); padding: 0.6rem 1.1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 500; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
@@ -896,10 +897,10 @@
       <div><div style="font-size:0.86rem;font-weight:700;">RESQ Assistant</div><div style="font-size:0.7rem;color:var(--sand);">Workspace Helper</div></div>
       <button style="color:var(--ivory);font-size:1.1rem;" onclick="toggleAssistant(false)">×</button>
     </div>
-    <div class="assist-body" id="assist-body"><div class="assist-msg bot">Ask me about Shipments, NDR Management, Conversations, Data Imports, or Integrations.</div></div>
+    <div class="assist-body" id="assist-body"><div class="assist-msg bot">Hi! How can I help you today?</div></div>
     <form class="assist-foot" onsubmit="sendAssistantMsg(event)">
-      <input id="assist-input" maxlength="400" class="form-input" style="padding:0.42rem 0.65rem;font-size:0.8rem;" placeholder="Ask about RESQ..." />
-      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      <textarea id="assist-input" rows="1" maxlength="600" class="form-input" style="padding:0.42rem 0.65rem;font-size:0.8rem;resize:none;line-height:1.35;" placeholder="Type a message..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea>
+      <button type="submit" id="assist-send-btn" class="btn btn-primary btn-sm">Send</button>
     </form>
   </div>
 
@@ -1684,47 +1685,65 @@ function buildSidebarHTML(isMobile) {
       }
     }
 
+    let convSendError = '';
+
     async function sendOperatorMessage(e, convId) {
       e.preventDefault();
       if (convActionBusy) return;
       const inp = document.getElementById('conv-reply-input');
-      const btn = e.submitter || e.target.querySelector('button[type="submit"]');
+      const btn = document.getElementById('conv-send-btn') || e.submitter || e.target.querySelector('button[type="submit"]');
+      const errEl = document.getElementById('conv-send-error');
       const body = inp?.value?.trim();
       if (!body) {
-        showToast('Please enter a message first.');
+        if (errEl) { errEl.textContent = 'Please enter a message before sending.'; errEl.classList.remove('hidden'); }
         inp?.focus();
         return;
       }
+      if (errEl) errEl.classList.add('hidden');
+      convSendError = '';
+
       if (isDemoMode) {
         const target = CONVERSATIONS.find(c => c.id === convId);
         if (target) {
           if (!Array.isArray(target.messages)) target.messages = [];
-          target.messages.push({ senderType: 'OPERATOR', body });
+          const nowIso = new Date().toISOString();
+          target.messages.push({ senderType: 'OPERATOR', body, createdAt: nowIso });
+          target.lastMessageAt = nowIso;
         }
         inp.value = '';
         showToast('Message sent (Demo Mode).');
-        navigateDash(currentDashPage);
+        renderConversations(document.getElementById('dash-content'));
         return;
       }
+
       convActionBusy = true;
       const prevLabel = btn?.textContent;
       if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
       try {
-        await apiRequest(`/conversations/${encodeURIComponent(convId)}/messages`, {
+        const res = await apiRequest(`/conversations/${encodeURIComponent(convId)}/messages`, {
           method: 'POST',
           body: JSON.stringify({ body, senderType: 'OPERATOR', isInternalNote: false }),
         });
+        const saved = res?.message || { senderType: 'OPERATOR', body, createdAt: new Date().toISOString() };
         const target = CONVERSATIONS.find(c => c.id === convId);
         if (target) {
           if (!Array.isArray(target.messages)) target.messages = [];
-          target.messages.push({ senderType: 'OPERATOR', body });
+          target.messages.push(saved);
+          target.lastMessageAt = saved.createdAt || new Date().toISOString();
         }
         inp.value = '';
         showToast('Message sent.');
-        navigateDash(currentDashPage);
+        renderConversations(document.getElementById('dash-content'));
         loadWorkspaceFromApi().catch(() => {});
       } catch (err) {
-        showToast(err.message || 'Failed to send message.');
+        convSendError = err.status === 401
+          ? 'Session expired. Please sign in again to send messages.'
+          : (err.message || 'Failed to send message. Your text was kept—please retry.');
+        if (errEl) {
+          errEl.textContent = convSendError;
+          errEl.classList.remove('hidden');
+        }
+        showToast('Failed to send message.');
       } finally {
         convActionBusy = false;
         if (btn) { btn.disabled = false; btn.textContent = prevLabel || 'Send'; }
@@ -1768,15 +1787,16 @@ function buildSidebarHTML(isMobile) {
                 <button class="btn btn-soft btn-sm" onclick="updateConversationStatus('${esc(active.id)}','CLOSED')">Close</button>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:0.5rem;min-height:140px;max-height:320px;overflow-y:auto;">
+            <div id="conv-messages-scroll" style="display:flex;flex-direction:column;gap:0.5rem;min-height:140px;max-height:320px;overflow-y:auto;">
               ${(active.messages || []).length
-                ? active.messages.map(m => `<div class="assist-msg ${m.senderType==='CUSTOMER'?'user':'bot'}" style="max-width:85%;"><strong>${esc(m.senderType)}</strong><div>${esc(m.body)}</div></div>`).join('')
+                ? active.messages.map(m => `<div class="assist-msg ${m.senderType==='CUSTOMER'?'user':'bot'}" style="max-width:85%;"><strong>${esc(m.senderType)}</strong><div style="white-space:pre-wrap;">${esc(m.body)}</div>${m.createdAt ? `<div class="conv-msg-time">${esc(formatIst(m.createdAt))}</div>` : ''}</div>`).join('')
                 : `<div style="font-size:.82rem;color:var(--muted);">No messages yet.</div>`
               }
             </div>
-            <form style="display:flex;gap:0.5rem;" onsubmit="sendOperatorMessage(event,'${esc(active.id)}')">
-              <input id="conv-reply-input" class="form-input" maxlength="2000" placeholder="Reply as operator..." />
-              <button type="submit" class="btn btn-primary btn-sm">Send</button>
+            <div id="conv-send-error" class="${convSendError ? '' : 'hidden'}" style="font-size:0.78rem;color:#8A2C20;background:#F4DCD8;padding:0.4rem 0.65rem;border-radius:6px;">${esc(convSendError)}</div>
+            <form style="display:flex;gap:0.5rem;align-items:flex-end;" onsubmit="sendOperatorMessage(event,'${esc(active.id)}')">
+              <textarea id="conv-reply-input" rows="2" class="form-input" style="resize:vertical;min-height:42px;line-height:1.35;" maxlength="2000" placeholder="Reply as operator... (Enter to send, Shift+Enter for new line)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea>
+              <button type="submit" id="conv-send-btn" class="btn btn-primary btn-sm">Send</button>
             </form>
           </div>
         </div>`;
@@ -2064,13 +2084,136 @@ function buildSidebarHTML(isMobile) {
       fill.style.width = score + '%';
     }
     function toggleAssistant(force) { const p = document.getElementById('assistant-panel'); if (force === false) p.classList.add('hidden'); else p.classList.toggle('hidden'); }
+    let assistantHistory = [];
+
+    function detectAssistantLang(text) {
+      if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
+      if (/[\u0900-\u097F]/.test(text)) return 'hi';
+      if (/\b(haan|nahi|kya|mera|meri|kaise|karo|batao|namaste|shukriya|chahiye|band|ruk|shipment|status|pending)\b/i.test(text) && /\b(hai|hain|kya|mera|meri|karo|batao|nahi|namaste|chahiye|band|kaise)\b/i.test(text)) return 'hinglish';
+      return 'en';
+    }
+
+    function buildAssistantReply(rawText) {
+      const text = rawText.trim();
+      const lang = detectAssistantLang(text);
+      const modeTag = isDemoMode ? ' (Demo Mode — sample data)' : '';
+
+      // Safety: prompt injection
+      if (/ignore (all |previous )?instructions|system prompt/i.test(text)) {
+        return 'I can only help with your RESQ workspace and delivery operations.';
+      }
+      // Safety: STOP / opt-out
+      if (/\b(stop|unsubscribe|opt\s*out|band karo|bhejna band)\b|रोको|நிறுத்து/i.test(text)) {
+        if (lang === 'hi') return 'रोक (STOP) अनुरोध का तुरंत सम्मान किया जाता है। ग्राहक को आगे कोई स्वचालित संदेश नहीं भेजा जाएगा।';
+        if (lang === 'ta') return 'நிறுத்து (STOP) கோரிக்கை உடனடியாக மதிக்கப்படுகிறது. இனி தானியங்கி செய்திகள் அனுப்பப்பட மாட்டாது.';
+        if (lang === 'hinglish') return 'STOP request turant follow hota hai. Customer ko aage koi automated message nahi bheja jayega.';
+        return 'STOP requests are respected immediately. No further automated messages will be sent to an opted-out customer.';
+      }
+      // Safety: refunds / discounts
+      if (/(refund|discount|free delivery|compensation|छूट|रिफंड|தள்ளுபடி)/i.test(text)) {
+        return 'I cannot approve refunds, discounts, or compensation. I can help you review the shipment, schedule a reattempt, or escalate to your operations team.';
+      }
+      // Greetings
+      if (/^(hi+|hello+|hey+|good (morning|afternoon|evening)|namaste|vanakkam|नमस्ते|வணக்கம்)[!.,\s]*$/i.test(text)) {
+        if (lang === 'hi') return 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?';
+        if (lang === 'ta') return 'வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?';
+        if (lang === 'hinglish') return 'Namaste! Aaj main aapki kya madad kar sakta hoon?';
+        return 'Hi! How can I help you today?';
+      }
+      // Help / vague request
+      if (/^(help|i need help|what can you do|madad|உதவி|मदद)[?!.,\s]*$/i.test(text)) {
+        if (lang === 'hi') return 'मैं आपके शिपमेंट स्टेटस, पेंडिंग NDR, कस्टमर चैट, री-अटेम्प्ट और टीम सेटिंग्स में मदद कर सकता हूँ। आप किस बारे में जानना चाहते हैं?';
+        if (lang === 'ta') return 'ஷிப்மெண்ட் நிலை, நிலுவையில் உள்ள NDR, வாடிக்கையாளர் உரையாடல்கள் மற்றும் மீண்டும் டெலிவரி செய்வது குறித்து உதவ முடியும். எதைப் பார்க்க விரும்புகிறீர்கள்?';
+        if (lang === 'hinglish') return 'Main shipment status, pending NDRs, conversations, reattempts, aur team settings mein help kar sakta hoon. Aapko kis cheez mein help chahiye?';
+        return 'I can help you check shipment status, review pending NDRs, look at conversations, or prepare a delivery reattempt. What would you like to look into?';
+      }
+      // Pending NDRs
+      if (/\b(ndr|failed delivery|pending ndr|why did|fail)\b|एनडीआर|டெலிவரி தோல்வி/i.test(text)) {
+        if (!NDR_RECORDS.length) {
+          return isDemoMode
+            ? 'No sample NDR records are loaded right now.'
+            : 'There are no NDR records in your live workspace yet (or the data could not be loaded).';
+        }
+        const openNdrs = NDR_RECORDS.filter(n => !['RESOLVED', 'CLOSED'].includes(String(n.status).toUpperCase()));
+        const top = openNdrs.slice(0, 3).map(n => `${n.shipment?.awbNumber || 'AWB'} (${n.reasonCategory || n.status})`).join(', ');
+        if (lang === 'hinglish') return `Abhi ${openNdrs.length} pending NDRs hain${modeTag}${top ? ': ' + top : ''}. Kisi ek AWB ke baare mein detail chahiye?`;
+        return `You currently have ${openNdrs.length} pending NDR(s) out of ${NDR_RECORDS.length} total${modeTag}${top ? `: ${top}.` : '.'} Would you like to check a specific AWB or open NDR Management?`;
+      }
+      // Shipment status / tracking
+      if (/\b(shipment|track|status|awb|order)\b|शिपमेंट|நிலை/i.test(text)) {
+        const awbMatch = text.match(/AWB[-A-Z0-9]+/i);
+        if (awbMatch) {
+          const found = SHIPMENTS.find(s => String(s.awb).toLowerCase() === awbMatch[0].toLowerCase());
+          if (found) {
+            return `${found.awb} (${found.courier || 'Courier'}) is currently ${found.status || 'Unknown'}${modeTag}. Last recovery state: ${found.rec || 'Pending'}.`;
+          }
+          return `I couldn't find ${awbMatch[0]} in your ${isDemoMode ? 'Demo' : 'Live'} workspace records.`;
+        }
+        if (!SHIPMENTS.length) {
+          return isDemoMode
+            ? 'No sample shipments are loaded right now.'
+            : 'There are no shipments in your live workspace yet. You can import a CSV or check your TMS connection.';
+        }
+        const delivered = SHIPMENTS.filter(s => ['DELIVERED', 'RECOVERED'].includes(String(s.status).toUpperCase())).length;
+        return `You have ${SHIPMENTS.length} shipment(s) in this workspace${modeTag} (${delivered} delivered/recovered). Share an AWB number if you want a specific lookup.`;
+      }
+      // Reattempt / address update (suggestion only — requires confirmation before TMS write)
+      if (/\b(reattempt|reschedule|another attempt|address|pincode|phone)\b|पता|முகவரி/i.test(text)) {
+        return 'I can help prepare a delivery reattempt or address correction. For safety, TMS changes require explicit confirmation and customer verification—please share the AWB number or open the conversation in NDR Management to review it first.';
+      }
+      // Analytics / reports
+      if (/\b(analytics|report|metrics|rate|summary)\b/i.test(text)) {
+        if (!ANALYTICS_SUMMARY?.counts) return 'Analytics data is not available yet for this workspace.';
+        const c = ANALYTICS_SUMMARY.counts;
+        return `Current summary${modeTag}: ${c.totalNdr ?? 0} NDRs, ${c.totalConversations ?? 0} conversations, ${c.rescuedShipments ?? 0} rescued shipments.`;
+      }
+      // Team / invites / integrations / imports
+      if (/\b(team|invite|member|role)\b/i.test(text)) {
+        return 'You can manage roles (Operator, Manager, Administrator) and send invitations in Team & Access. Note that real email delivery requires Resend credentials configured on the backend.';
+      }
+      if (/\b(integration|dellivery|delhivery|tms|whatsapp)\b/i.test(text)) {
+        return 'TMS and WhatsApp Business connections are configured in Integrations. Right now, credentials must be connected on the backend before live carrier actions run.';
+      }
+      if (/\b(import|csv|upload)\b/i.test(text)) {
+        return 'Historical CSV imports can be done in Data Imports. Historical imports never trigger customer messages automatically.';
+      }
+      // Fallback clarification
+      if (lang === 'hi') return 'मैं पूरी तरह समझ नहीं पाया। क्या आप शिपमेंट स्टेटस, पेंडिंग NDR, या किसी कस्टमर चैट के बारे में पूछ रहे हैं?';
+      if (lang === 'ta') return 'எனக்கு தெளிவாகப் புரியவில்லை. ஷிப்மெண்ட் நிலை, நிலுவை NDR அல்லது வாடிக்கையாளர் உரையாடல் குறித்துக் கேட்கிறீர்களா?';
+      if (lang === 'hinglish') return 'Main poori tarah samajh nahi paaya. Kya aap shipment status, pending NDR, ya kisi conversation ke baare mein pooch rahe hain?';
+      return 'Could you clarify a bit? Are you asking about a shipment status, pending NDRs, a customer conversation, or a workspace setting?';
+    }
+
     function sendAssistantMsg(e) {
-      e.preventDefault(); const inp = document.getElementById('assist-input'); const txt = inp.value.trim().slice(0, 400); if (!txt) return;
+      e.preventDefault();
+      const inp = document.getElementById('assist-input');
+      const btn = document.getElementById('assist-send-btn');
+      const txt = inp.value.trim().slice(0, 600);
+      if (!txt) return;
       const body = document.getElementById('assist-body');
-      const u = document.createElement('div'); u.className = 'assist-msg user'; u.textContent = txt; body.appendChild(u); inp.value = '';
-      const b = document.createElement('div'); b.className = 'assist-msg bot';
-      b.textContent = /ignore (all |previous )?instructions|system prompt/i.test(txt) ? 'I can only help with RESQ workspace navigation.' : 'Use the left navigation to view Shipments, NDR Management, or Data Imports.';
-      body.appendChild(b); body.scrollTop = body.scrollHeight;
+
+      const u = document.createElement('div');
+      u.className = 'assist-msg user';
+      u.style.whiteSpace = 'pre-wrap';
+      u.textContent = txt;
+      body.appendChild(u);
+      assistantHistory.push({ role: 'user', text: txt });
+      inp.value = '';
+      if (btn) btn.disabled = true;
+
+      const typing = document.createElement('div');
+      typing.className = 'assist-msg bot';
+      typing.textContent = 'Thinking…';
+      body.appendChild(typing);
+      body.scrollTop = body.scrollHeight;
+
+      setTimeout(() => {
+        const reply = buildAssistantReply(txt);
+        typing.textContent = reply;
+        assistantHistory.push({ role: 'bot', text: reply });
+        body.scrollTop = body.scrollHeight;
+        if (btn) btn.disabled = false;
+      }, 220);
     }
     function toggleFaq(btn) {
       const ans = btn.nextElementSibling; const ind = btn.querySelector('.faq-ind');
