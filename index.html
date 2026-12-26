@@ -2085,57 +2085,148 @@ function buildSidebarHTML(isMobile) {
     }
     function toggleAssistant(force) { const p = document.getElementById('assistant-panel'); if (force === false) p.classList.add('hidden'); else p.classList.toggle('hidden'); }
     let assistantHistory = [];
+    let assistantLang = 'en'; // 'en' | 'hinglish' | 'hi' | 'ta'
 
-    function detectAssistantLang(text) {
+    function detectAssistantLang(text, fallback = assistantLang) {
       if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
       if (/[\u0900-\u097F]/.test(text)) return 'hi';
-      if (/\b(haan|nahi|kya|mera|meri|kaise|karo|batao|namaste|shukriya|chahiye|band|ruk|shipment|status|pending)\b/i.test(text) && /\b(hai|hain|kya|mera|meri|karo|batao|nahi|namaste|chahiye|band|kaise)\b/i.test(text)) return 'hinglish';
-      return 'en';
+      if (/\b(tum|aap|haan|nahi|kya|mera|meri|kaise|karo|batao|namaste|shukriya|dhanyavaad|chahiye|band|ruk|bol|sakte|sakti|baat|mujhe|jawab|karni|madad|bilkul|mein|ab|kar|dunga|hoga|hai|hain|theek|accha|nahin)\b/i.test(text)) {
+        return 'hinglish';
+      }
+      if (/\b(can|could|you|your|me|my|speak|talk|reply|answer|english|hindi|tamil|hinglish|language|languages|show|pending|shipment|status|help|thanks|thank|please|who|what|how|are|do|does|need|other)\b/i.test(text)) {
+        return 'en';
+      }
+      return fallback || 'en';
     }
 
     function buildAssistantReply(rawText) {
       const text = rawText.trim();
-      const lang = detectAssistantLang(text);
+      const detectedLang = detectAssistantLang(text, assistantLang);
       const modeTag = isDemoMode ? ' (Demo Mode — sample data)' : '';
 
       // Safety: prompt injection
       if (/ignore (all |previous )?instructions|system prompt/i.test(text)) {
         return 'I can only help with your RESQ workspace and delivery operations.';
       }
-      // Safety: STOP / opt-out
+      // Safety: STOP / opt-out (always wins)
       if (/\b(stop|unsubscribe|opt\s*out|band karo|bhejna band)\b|रोको|நிறுத்து/i.test(text)) {
-        if (lang === 'hi') return 'रोक (STOP) अनुरोध का तुरंत सम्मान किया जाता है। ग्राहक को आगे कोई स्वचालित संदेश नहीं भेजा जाएगा।';
-        if (lang === 'ta') return 'நிறுத்து (STOP) கோரிக்கை உடனடியாக மதிக்கப்படுகிறது. இனி தானியங்கி செய்திகள் அனுப்பப்பட மாட்டாது.';
-        if (lang === 'hinglish') return 'STOP request turant follow hota hai. Customer ko aage koi automated message nahi bheja jayega.';
+        assistantLang = detectedLang;
+        if (detectedLang === 'hi') return 'रोक (STOP) अनुरोध का तुरंत सम्मान किया जाता है। ग्राहक को आगे कोई स्वचालित संदेश नहीं भेजा जाएगा।';
+        if (detectedLang === 'ta') return 'நிறுத்து (STOP) கோரிக்கை உடனடியாக மதிக்கப்படுகிறது. இனி தானியங்கி செய்திகள் அனுப்பப்பட மாட்டாது.';
+        if (detectedLang === 'hinglish') return 'STOP request turant follow hota hai. Customer ko aage koi automated message nahi bheja jayega.';
         return 'STOP requests are respected immediately. No further automated messages will be sent to an opted-out customer.';
       }
       // Safety: refunds / discounts
       if (/(refund|discount|free delivery|compensation|छूट|रिफंड|தள்ளுபடி)/i.test(text)) {
+        assistantLang = detectedLang;
+        if (detectedLang === 'hi') return 'मैं रिफंड, छूट या मुआवज़ा स्वीकृत नहीं कर सकता। मैं शिपमेंट देखने, पुनः डिलीवरी की तैयारी करने या आपकी ऑपरेशंस टीम को एस्केलेट करने में मदद कर सकता हूँ।';
+        if (detectedLang === 'ta') return 'என்னால் பணத்தைத் திரும்பப் பெறுதல், தள்ளுபடி அல்லது இழப்பீட்டிற்கு ஒப்புதல் அளிக்க முடியாது. ஷிப்மெண்ட் நிலை அல்லது மீண்டும் டெலிவரி செய்வது குறித்து உதவ முடியும்.';
+        if (detectedLang === 'hinglish') return 'Main refund, discount, ya compensation approve nahi kar sakta. Main shipment check karne, reattempt prepare karne, ya operations team ko escalate karne mein help kar sakta hoon.';
         return 'I cannot approve refunds, discounts, or compensation. I can help you review the shipment, schedule a reattempt, or escalate to your operations team.';
       }
-      // Greetings
+
+      // === GENERAL CONVERSATION (checked BEFORE operational fallback) ===
+
+      // 1. Explicit language switch requests
+      if (/(mujhe|main|please|ab|from now|reply|answer|talk|speak|baat|jawab).*(hindi|hinglish|tamil|english)/i.test(text) && !/\b(can u|can you|do you|bol sakte|kar sakte|speak\?|talk\?)\b/i.test(text) ||
+          /(हिंदी|தமிழ்|अंग्रेज़ी|हिंग्लिश).*(जवाब|बात|பதில்|பேசு)/i.test(text)) {
+        if (/tamil|தமிழ்/i.test(text)) {
+          assistantLang = 'ta';
+          return 'நிச்சயமாக! இனி நான் தமிழில் பதிலளிப்பேன்.';
+        }
+        if (/[\u0900-\u097F]/.test(text) && /हिंदी|हिन्दी/i.test(text)) {
+          assistantLang = 'hi';
+          return 'बिल्कुल! अब मैं हिंदी में जवाब दूँगा।';
+        }
+        if (/hinglish|hindi|हिंग्लिश/i.test(text)) {
+          assistantLang = 'hinglish';
+          return 'Bilkul! Ab main Hindi mein jawab dunga.';
+        }
+        if (/english|अंग्रेज़ी/i.test(text)) {
+          assistantLang = 'en';
+          return 'Sure! I will continue in English.';
+        }
+      }
+
+      // 2. Language capability questions
+      if (/(can\s+(you|u)\s+(speak|talk|understand|reply|chat)|do\s+you\s+speak|which\s+languages|what\s+languages|other\s+languages|bol\s+sakte|baat\s+kar\s+sakte|samajh\s+sakte)/i.test(text) ||
+          /(बोल\s+सकते|बात\s+कर\s+सकते|भाषा)/.test(text) ||
+          /(பேச\s+முடியுமா|மொழி)/.test(text)) {
+        const asksHindi = /\bhindi\b|हिंदी|हिन्दी/i.test(text);
+        const asksHinglish = /\bhinglish\b|हिंग्लिश/i.test(text);
+        const asksTamil = /\btamil\b|தமிழ்/i.test(text);
+        const asksOther = /\b(other|which|what)\s+languages?\b/i.test(text);
+
+        if (detectedLang === 'ta') {
+          assistantLang = 'ta';
+          if (asksTamil) return 'ஆம்! என்னால் தமிழில் பேச முடியும்.';
+          return 'ஆம்! நான் ஆங்கிலம், இந்தி, ஹிங்கிலிஷ் மற்றும் தமிழில் பேச முடியும்.';
+        }
+        if (detectedLang === 'hi') {
+          assistantLang = 'hi';
+          if (asksHindi) return 'हाँ, बिल्कुल! मैं हिंदी में बात कर सकता हूँ।';
+          return 'हाँ! मैं अंग्रेज़ी, हिंदी, हिंग्लिश और तमिल में बात कर सकता हूँ।';
+        }
+        if (detectedLang === 'hinglish') {
+          assistantLang = 'hinglish';
+          if (asksHinglish) return 'Haan bilkul! Main Hinglish mein baat kar sakta hoon.';
+          if (asksHindi) return 'Haan bilkul! Main Hindi mein baat kar sakta hoon.';
+          if (asksTamil) return 'Haan bilkul! Main Tamil mein bhi baat kar sakta hoon.';
+          return 'Haan bilkul! Main English, Hindi, Hinglish aur Tamil mein baat kar sakta hoon.';
+        }
+        assistantLang = 'en';
+        if (asksOther) return 'Yes! I can communicate in English, Hindi, Hinglish and Tamil.';
+        if (asksHindi) return 'Yes! I can speak Hindi.';
+        if (asksHinglish) return 'Yes! I can communicate in Hinglish too.';
+        if (asksTamil) return 'Yes! I can communicate in Tamil too.';
+        return 'Yes! I can communicate in English, Hindi, Hinglish and Tamil.';
+      }
+
+      // 3. Greetings & introductions
       if (/^(hi+|hello+|hey+|good (morning|afternoon|evening)|namaste|vanakkam|नमस्ते|வணக்கம்)[!.,\s]*$/i.test(text)) {
-        if (lang === 'hi') return 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?';
-        if (lang === 'ta') return 'வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?';
-        if (lang === 'hinglish') return 'Namaste! Aaj main aapki kya madad kar sakta hoon?';
+        assistantLang = detectedLang;
+        if (assistantLang === 'hi') return 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?';
+        if (assistantLang === 'ta') return 'வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?';
+        if (assistantLang === 'hinglish') return 'Namaste! Aaj main aapki kya madad kar sakta hoon?';
         return 'Hi! How can I help you today?';
       }
-      // Help / vague request
-      if (/^(help|i need help|what can you do|madad|உதவி|मदद)[?!.,\s]*$/i.test(text)) {
-        if (lang === 'hi') return 'मैं आपके शिपमेंट स्टेटस, पेंडिंग NDR, कस्टमर चैट, री-अटेम्प्ट और टीम सेटिंग्स में मदद कर सकता हूँ। आप किस बारे में जानना चाहते हैं?';
-        if (lang === 'ta') return 'ஷிப்மெண்ட் நிலை, நிலுவையில் உள்ள NDR, வாடிக்கையாளர் உரையாடல்கள் மற்றும் மீண்டும் டெலிவரி செய்வது குறித்து உதவ முடியும். எதைப் பார்க்க விரும்புகிறீர்கள்?';
-        if (lang === 'hinglish') return 'Main shipment status, pending NDRs, conversations, reattempts, aur team settings mein help kar sakta hoon. Aapko kis cheez mein help chahiye?';
+
+      // 4. Thanks & acknowledgements
+      if (/^(thanks|thank\s+you|thx|ok|okay|got\s+it|cool|great|shukriya|dhanyavaad|theek\s+hai|accha|धन्यवाद|शुक्रिया|நன்றி)[!.,\s]*$/i.test(text)) {
+        assistantLang = detectedLang;
+        if (assistantLang === 'ta') return 'நன்றி! வேறு ஏதேனும் உதவி வேண்டுமா?';
+        if (assistantLang === 'hi') return 'आपका स्वागत है! क्या मैं कुछ और मदद कर सकता हूँ?';
+        if (assistantLang === 'hinglish') return 'Koi baat nahi! Kya main kuch aur madad kar sakta hoon?';
+        return "You're welcome! Let me know if there's anything else I can help with.";
+      }
+
+      // 5. General help / who are you
+      if (/^(help|i need help|can you help me|what can you do|who are you|madad|tum meri help kar sakte ho|உதவி|मदद|क्या तुम मेरी मदद कर सकते हो|நீங்கள் எனக்கு உதவ முடியுமா)[?!.,\s]*$/i.test(text)) {
+        assistantLang = detectedLang;
+        if (assistantLang === 'hi') return 'हाँ, बिल्कुल! मैं आपके शिपमेंट स्टेटस, पेंडिंग NDR, कस्टमर चैट और री-अटेम्प्ट में मदद कर सकता हूँ। आप किस बारे में जानना चाहते हैं?';
+        if (assistantLang === 'ta') return 'ஆம், நிச்சயமாக! ஷிப்மெண்ட் நிலை, நிலுவை NDR, வாடிக்கையாளர் உரையாடல்கள் மற்றும் மீண்டும் டெலிவரி செய்வது குறித்து உதவ முடியும். எதைப் பார்க்க விரும்புகிறீர்கள்?';
+        if (assistantLang === 'hinglish') return 'Haan bilkul! Main shipment status, pending NDRs, conversations, aur reattempts mein help kar sakta hoon. Aapko kis cheez mein help chahiye?';
         return 'I can help you check shipment status, review pending NDRs, look at conversations, or prepare a delivery reattempt. What would you like to look into?';
       }
+
+      // Keep active language preference for follow-up turns
+      const lang = detectedLang;
+      assistantLang = lang;
+
+      // === OPERATIONAL INTENTS ===
+
       // Pending NDRs
       if (/\b(ndr|failed delivery|pending ndr|why did|fail)\b|एनडीआर|டெலிவரி தோல்வி/i.test(text)) {
         if (!NDR_RECORDS.length) {
-          return isDemoMode
-            ? 'No sample NDR records are loaded right now.'
-            : 'There are no NDR records in your live workspace yet (or the data could not be loaded).';
+          if (lang === 'hi') return isDemoMode ? 'अभी कोई सैंपल NDR रिकॉर्ड लोड नहीं है।' : 'आपके लाइव वर्कस्पेस में अभी कोई NDR रिकॉर्ड नहीं है।';
+          if (lang === 'ta') return isDemoMode ? 'தற்போது மாதிரி NDR பதிவுகள் எதுவும் இல்லை.' : 'உங்கள் நேரலை பணிப்பகுதியில் இன்னும் NDR பதிவுகள் எதுவும் இல்லை.';
+          if (lang === 'hinglish') return isDemoMode ? 'Abhi koi sample NDR record load nahi hai.' : 'Aapke live workspace mein abhi koi NDR record nahi hai.';
+          return isDemoMode ? 'No sample NDR records are loaded right now.' : 'There are no NDR records in your live workspace yet (or the data could not be loaded).';
         }
         const openNdrs = NDR_RECORDS.filter(n => !['RESOLVED', 'CLOSED'].includes(String(n.status).toUpperCase()));
         const top = openNdrs.slice(0, 3).map(n => `${n.shipment?.awbNumber || 'AWB'} (${n.reasonCategory || n.status})`).join(', ');
+        if (lang === 'hi') return `अभी ${openNdrs.length} पेंडिंग NDR हैं${modeTag}${top ? ': ' + top : ''}। क्या किसी विशेष AWB की जानकारी चाहिए?`;
+        if (lang === 'ta') return `தற்போது ${openNdrs.length} நிலுவை NDR உள்ளது${modeTag}${top ? ': ' + top : ''}. குறிப்பிட்ட AWB விவரம் வேண்டுமா?`;
         if (lang === 'hinglish') return `Abhi ${openNdrs.length} pending NDRs hain${modeTag}${top ? ': ' + top : ''}. Kisi ek AWB ke baare mein detail chahiye?`;
         return `You currently have ${openNdrs.length} pending NDR(s) out of ${NDR_RECORDS.length} total${modeTag}${top ? `: ${top}.` : '.'} Would you like to check a specific AWB or open NDR Management?`;
       }
@@ -2177,7 +2268,7 @@ function buildSidebarHTML(isMobile) {
       if (/\b(import|csv|upload)\b/i.test(text)) {
         return 'Historical CSV imports can be done in Data Imports. Historical imports never trigger customer messages automatically.';
       }
-      // Fallback clarification
+      // Fallback clarification in the active language & script
       if (lang === 'hi') return 'मैं पूरी तरह समझ नहीं पाया। क्या आप शिपमेंट स्टेटस, पेंडिंग NDR, या किसी कस्टमर चैट के बारे में पूछ रहे हैं?';
       if (lang === 'ta') return 'எனக்கு தெளிவாகப் புரியவில்லை. ஷிப்மெண்ட் நிலை, நிலுவை NDR அல்லது வாடிக்கையாளர் உரையாடல் குறித்துக் கேட்கிறீர்களா?';
       if (lang === 'hinglish') return 'Main poori tarah samajh nahi paaya. Kya aap shipment status, pending NDR, ya kisi conversation ke baare mein pooch rahe hain?';
