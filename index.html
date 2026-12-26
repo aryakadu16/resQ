@@ -486,9 +486,24 @@
       .grid-3, .grid-4, .trust-strip { grid-template-columns: repeat(2, 1fr); }
       .grid-2 { grid-template-columns: 1fr; }
     }
+    .legal-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--ivory); }
+    .legal-top { position: sticky; top: 0; z-index: 30; padding: 0.9rem 1.5rem; background: rgba(244, 235, 221, 0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .legal-container { width: 100%; max-width: 820px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; flex: 1; }
+    .legal-card { background: var(--ivory-card); border: 1px solid var(--sand); border-radius: 16px; padding: 2.25rem 2rem; }
+    .legal-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+    .legal-card h1 { font-family: var(--serif); font-size: clamp(2rem, 3.6vw, 2.75rem); color: var(--olive); line-height: 1.15; margin-bottom: 0.4rem; }
+    .legal-card h2 { font-family: var(--serif); font-size: 1.45rem; color: var(--olive); margin-top: 1.75rem; margin-bottom: 0.5rem; }
+    .legal-card h3 { font-size: 0.95rem; font-weight: 600; color: var(--olive); margin-top: 1rem; margin-bottom: 0.35rem; }
+    .legal-card p { font-size: 0.92rem; color: var(--text); line-height: 1.65; margin-bottom: 0.75rem; }
+    .legal-card ul { margin: 0.4rem 0 0.85rem 1.35rem; font-size: 0.91rem; color: var(--text); line-height: 1.65; }
+    .legal-card li { margin-bottom: 0.25rem; }
+    .legal-note { margin-top: 1.75rem; padding: 0.9rem 1rem; border-radius: 10px; background: var(--sand-light); border: 1px solid var(--sand); font-size: 0.82rem; color: var(--muted); }
+    .inline-legal-link { color: var(--terracotta); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .inline-legal-link:hover { color: var(--terracotta-dark); }
     @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
       .pub-section { padding: 3rem 1rem; }
+      .legal-card { padding: 1.5rem 1.15rem; }
     }
   </style>
 </head>
@@ -664,6 +679,11 @@
     <footer style="border-top:1px solid var(--sand);padding:2rem 1.25rem;text-align:center;">
       <div class="brand-lockup" style="margin-bottom:0.4rem;"><span class="brand-box" data-logo-slot="dark"></span><span class="brand-word">RESQ</span></div>
       <div class="editorial-italic" style="color:var(--olive);font-size:1rem;">Rescue. Resolve. Deliver.</div>
+      <div style="display:flex;justify-content:center;gap:1.25rem;flex-wrap:wrap;margin-top:0.85rem;font-size:0.82rem;color:var(--muted);">
+        <a href="#privacy" class="inline-legal-link" onclick="event.preventDefault();showView('privacy')">Privacy Policy</a>
+        <a href="#terms" class="inline-legal-link" onclick="event.preventDefault();showView('terms')">Terms &amp; Conditions</a>
+      </div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:0.5rem;">RESQ — Independently operated by Arya Kadu (Individual Project Operator, India)</div>
     </footer>
   </div>
 
@@ -705,6 +725,11 @@
         </div>
         <div style="margin-top:0.75rem;">
           <button type="button" class="auth-secondary-action demo-pill" onclick="enterDemo()">Explore RESQ Demo <span aria-hidden="true">→</span></button>
+        </div>
+        <div style="text-align:center;margin-top:0.9rem;font-size:0.75rem;color:var(--muted);">
+          <a href="#privacy" class="inline-legal-link" onclick="event.preventDefault();showView('privacy')">Privacy Policy</a>
+          &nbsp;•&nbsp;
+          <a href="#terms" class="inline-legal-link" onclick="event.preventDefault();showView('terms')">Terms &amp; Conditions</a>
         </div>
       </div>
     </div>
@@ -768,8 +793,9 @@
             <input id="su-confirm" class="form-input" type="password" maxlength="128" autocomplete="new-password" placeholder="Re-enter password" />
             <div class="form-error" id="su-confirm-err">Passwords do not match.</div>
           </div>
-          <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;margin-bottom:0.85rem;">
-            <input id="su-terms" type="checkbox" /> I agree to the Terms and Privacy Policy
+          <label style="display:flex;align-items:flex-start;gap:0.45rem;font-size:0.78rem;margin-bottom:0.85rem;line-height:1.4;">
+            <input id="su-terms" type="checkbox" style="margin-top:2px;" />
+            <span>I agree to the <a href="#terms" class="inline-legal-link" onclick="event.preventDefault();showView('terms')">Terms &amp; Conditions</a> and <a href="#privacy" class="inline-legal-link" onclick="event.preventDefault();showView('privacy')">Privacy Policy</a></span>
           </label>
           <div class="form-error" id="su-terms-err" style="margin-top:-0.5rem;margin-bottom:0.75rem;">Please accept the terms to continue.</div>
           <button type="submit" class="btn btn-primary" style="width:100%;">Create Account & Start Onboarding</button>
@@ -781,6 +807,243 @@
           <button type="button" class="auth-secondary-action" onclick="showView('public')"><span aria-hidden="true">←</span> Back to Website</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- PRIVACY POLICY -->
+  <div id="view-privacy" class="legal-shell hidden">
+    <div class="legal-top">
+      <button class="brand-lockup" onclick="showView('public')"><span class="brand-box" data-logo-slot="dark"></span><span class="brand-word">RESQ</span></button>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <button class="btn btn-soft btn-sm" onclick="showView('terms')">Terms &amp; Conditions</button>
+        <button class="btn btn-outline btn-sm" onclick="showView('public')">← Back to RESQ</button>
+      </div>
+    </div>
+    <div class="legal-container">
+      <article class="legal-card">
+        <h1>RESQ Privacy Policy</h1>
+        <div class="legal-meta">Last Updated: 26 December 2026 &nbsp;|&nbsp; Effective Date: 26 December 2026 &nbsp;|&nbsp; Operator: Arya Kadu (Individual Project Operator, India)</div>
+
+        <h2>1. Introduction</h2>
+        <p>RESQ is an independently operated student software project developed to help businesses manage shipment operations, Non-Delivery Reports (NDRs), customer conversations, data imports, analytics, and AI-assisted workflows. It is operated by Arya Kadu as an individual project operator in India and is not represented as a registered company or incorporated startup.</p>
+        <p>This Privacy Policy explains how information is collected, processed, stored, and protected when you use the RESQ website, application, and associated services.</p>
+
+        <h2>2. Information We Process</h2>
+        <ul>
+          <li><strong>Account and authentication information:</strong> Name, email address, password credentials (handled securely via authentication services), Google OAuth profile details when using Google sign-in, and session information.</li>
+          <li><strong>Business and workspace information:</strong> Workspace name, role assignments (Operator, Manager, Administrator), team invitations, and workspace settings.</li>
+          <li><strong>Shipment and NDR records:</strong> AWB numbers, order IDs, courier names, payment types, delivery attempts, delivery status, NDR reason categories, and recovery timelines.</li>
+          <li><strong>Customer conversations and contact details:</strong> Customer names, masked or submitted phone numbers, delivery addresses/pincodes, message transcripts, internal notes, and escalation reasons.</li>
+          <li><strong>CSV imports:</strong> Structured shipment or customer data submitted through the Data Imports interface.</li>
+          <li><strong>AI prompts and context:</strong> Messages you send to the RESQ AI Assistant, recent conversation history, and relevant workspace context summaries sent to Google Gemini to generate responses.</li>
+        </ul>
+
+        <h2>3. Third-Party Service Providers</h2>
+        <p>To operate RESQ, information may be processed by third-party infrastructure and service providers:</p>
+        <ul>
+          <li><strong>Supabase:</strong> Database storage and authentication services.</li>
+          <li><strong>Render:</strong> Backend API hosting and runtime infrastructure.</li>
+          <li><strong>Google Gemini:</strong> AI-powered assistant responses and language understanding.</li>
+          <li><strong>Dellivery TMS:</strong> Supported external logistics and shipment-related integrations when configured.</li>
+        </ul>
+        <p>Each third-party provider operates under its own terms and privacy policies.</p>
+
+        <h2>4. How Information Is Used</h2>
+        <p>Information is used solely as reasonably necessary to operate, maintain, and improve RESQ functionality—including authenticating users, isolating business workspaces, displaying shipment and NDR records, facilitating customer recovery workflows, generating AI-assisted responses, and maintaining security and audit timelines.</p>
+
+        <h2>5. Data Sharing</h2>
+        <p>RESQ does not sell your personal or business information. Information is shared only with necessary service providers (such as Supabase, Render, Google Gemini, and configured TMS integrations), authorised members within the same business workspace, or where required by applicable law.</p>
+
+        <h2>6. Security Safeguards</h2>
+        <p>RESQ uses reasonable technical measures such as authenticated sessions, role-based access control, and tenant isolation (<code>X-Business-Id</code>) to help protect workspace data. However, no software system or internet transmission can be guaranteed to be completely secure.</p>
+
+        <h2>7. Data Retention and Deletion</h2>
+        <p>Workspace and operational information is retained for as long as needed to provide the service or as required by applicable law. Users may stop using RESQ at any time. Because RESQ is an evolving individual project, automated self-service deletion may be limited; retention and deletion processes are handled according to available technical capabilities and applicable legal requirements.</p>
+
+        <h2>8. Demo Mode vs. Live Mode</h2>
+        <p><strong>Demo Mode</strong> uses sample, illustrative, or simulated records for demonstration and testing purposes. It should not be treated as real customer or shipment data.</p>
+        <p><strong>Live Mode</strong> processes actual business, shipment, and customer records connected to the authenticated workspace and configured backend services.</p>
+
+        <h2>9. Cookies and Session Technologies</h2>
+        <p>RESQ uses essential cookies and browser storage (such as session cookies for authentication and <code>localStorage</code> for cookie preference state) to keep core features working reliably.</p>
+
+        <h2>10. Business User Responsibilities</h2>
+        <p>Businesses and administrators using RESQ are responsible for ensuring that customer data uploaded or processed in their workspace is collected lawfully, with any required notices or permissions, and that workspace roles and access permissions are properly managed.</p>
+
+        <h2>11. Your Privacy Rights</h2>
+        <p>Subject to applicable Indian law and available technical processes, you may have rights to access, correct, or request deletion of your personal information, and to discontinue use of the service. Nothing in this policy removes any privacy or legal rights that cannot be excluded under applicable law.</p>
+
+        <h2>12. International Processing</h2>
+        <p>Third-party providers such as Supabase, Render, and Google Gemini may process or store data on servers located outside India. By using RESQ, you understand that such processing occurs in accordance with those providers' infrastructure and terms.</p>
+
+        <h2>13. Changes to This Policy</h2>
+        <p>This Privacy Policy may be updated as RESQ evolves or as legal requirements change. Updated versions will be published on the official RESQ website with a revised Last Updated date.</p>
+
+        <h2>14. Contact Information</h2>
+        <ul>
+          <li><strong>Platform:</strong> RESQ</li>
+          <li><strong>Operator:</strong> Arya Kadu</li>
+          <li><strong>Operator Type:</strong> Individual Project Operator</li>
+          <li><strong>Country:</strong> India</li>
+          <li>A dedicated public privacy contact email is not currently available. A contact channel may be added to the official RESQ website when established.</li>
+        </ul>
+
+        <div class="legal-note">This is a draft Privacy Policy for an independently operated student software project. It should be reviewed for legal accuracy and consistency with the actual platform before formal publication.</div>
+      </article>
+    </div>
+  </div>
+
+  <!-- TERMS & CONDITIONS -->
+  <div id="view-terms" class="legal-shell hidden">
+    <div class="legal-top">
+      <button class="brand-lockup" onclick="showView('public')"><span class="brand-box" data-logo-slot="dark"></span><span class="brand-word">RESQ</span></button>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <button class="btn btn-soft btn-sm" onclick="showView('privacy')">Privacy Policy</button>
+        <button class="btn btn-outline btn-sm" onclick="showView('public')">← Back to RESQ</button>
+      </div>
+    </div>
+    <div class="legal-container">
+      <article class="legal-card">
+        <h1>RESQ Terms &amp; Conditions</h1>
+        <div class="legal-meta">Last Updated: 26 December 2026 &nbsp;|&nbsp; Effective Date: 26 December 2026</div>
+
+        <h2>1. Introduction</h2>
+        <p>Welcome to RESQ.</p>
+        <p>RESQ is an independently operated software project developed to help businesses manage shipment operations, Non-Delivery Reports (NDRs), customer conversations, data imports, analytics and AI-assisted workflows.</p>
+        <p>RESQ is currently operated by Arya Kadu as an individual project operator. It is not represented as a registered company or incorporated startup.</p>
+        <p>These Terms &amp; Conditions ("Terms") govern your access to and use of the RESQ website, application and associated services. By accessing or using RESQ, you agree to these Terms.</p>
+
+        <h2>2. Eligibility and Account Registration</h2>
+        <p>To use features requiring an account, you must provide accurate registration information and be legally permitted to use the service. You agree to:</p>
+        <ul>
+          <li>Provide accurate account information.</li>
+          <li>Keep your login credentials confidential.</li>
+          <li>Avoid sharing your account with unauthorised individuals.</li>
+          <li>Notify the operator if you suspect unauthorised account access.</li>
+          <li>Use the platform only for lawful purposes.</li>
+        </ul>
+        <p>You are responsible for activities performed through your account, subject to applicable law.</p>
+
+        <h2>3. Description of Services</h2>
+        <p>RESQ may provide features including:</p>
+        <ul>
+          <li>Business dashboards and operational analytics.</li>
+          <li>Shipment and NDR management.</li>
+          <li>Customer conversation management.</li>
+          <li>AI-assisted operational support.</li>
+          <li>CSV and other supported data imports.</li>
+          <li>Team management and role-based access.</li>
+          <li>Business workspace settings.</li>
+          <li>Supported third-party integrations.</li>
+        </ul>
+        <p>Features may change, be improved, become temporarily unavailable or be discontinued as the project develops.</p>
+
+        <h2>4. Business Workspaces and User Roles</h2>
+        <p>RESQ may support different workspace roles, including Operator, Manager and Administrator. Users must respect the permissions assigned to their accounts. Business administrators are responsible for:</p>
+        <ul>
+          <li>Managing team membership.</li>
+          <li>Assigning appropriate roles.</li>
+          <li>Reviewing access permissions.</li>
+          <li>Removing access when no longer required.</li>
+        </ul>
+        <p>Users must not attempt to access another business's workspace or information without authorisation.</p>
+
+        <h2>5. Demo Mode and Live Mode</h2>
+        <p>RESQ may provide separate Demo and Live environments.</p>
+        <h3>Demo Mode</h3>
+        <p>Demo Mode may contain sample, illustrative or simulated records. These records should not be treated as verified real-world shipment or customer information.</p>
+        <h3>Live Mode</h3>
+        <p>Live Mode may connect to external services and process actual business, shipment and customer information. Before performing operational actions, users must verify that they are working in the intended environment.</p>
+
+        <h2>6. AI Agent Disclaimer</h2>
+        <p>RESQ may include an AI-powered assistant using third-party AI services. AI-generated responses:</p>
+        <ul>
+          <li>May be inaccurate, incomplete or misleading.</li>
+          <li>May misunderstand questions or operational context.</li>
+          <li>Are intended to assist users, not replace human judgement.</li>
+          <li>Must be independently reviewed before important decisions or actions.</li>
+        </ul>
+        <p>RESQ does not guarantee that AI-generated recommendations will produce successful shipment recovery, delivery, customer satisfaction or business outcomes. Users remain responsible for reviewing and approving consequential operational decisions.</p>
+
+        <h2>7. Shipment Management and Third-Party Integrations</h2>
+        <p>RESQ may integrate with external logistics, transportation-management and other service providers. Such integrations may be affected by:</p>
+        <ul>
+          <li>External API failures.</li>
+          <li>Service interruptions.</li>
+          <li>Incorrect or delayed third-party information.</li>
+          <li>Authentication or connectivity issues.</li>
+          <li>Changes made by external providers.</li>
+        </ul>
+        <p>RESQ does not guarantee uninterrupted availability or successful execution of external service operations. Users should verify important shipment information and operational updates through appropriate sources.</p>
+
+        <h2>8. User Data and Responsibilities</h2>
+        <p>Users and businesses retain their rights in information they submit to RESQ, subject to applicable law and the permissions necessary to operate the platform. By submitting information, you authorise RESQ to process it as reasonably necessary to provide the requested functionality. You are responsible for ensuring that:</p>
+        <ul>
+          <li>You have the necessary rights and permissions to upload information.</li>
+          <li>Customer information is collected and processed lawfully.</li>
+          <li>Uploaded files do not contain unlawful or malicious content.</li>
+          <li>You do not upload information you are not authorised to use.</li>
+          <li>You comply with applicable privacy and data-protection requirements.</li>
+        </ul>
+        <p>Further information about information processing is provided in the <a href="#privacy" class="inline-legal-link" onclick="event.preventDefault();showView('privacy')">RESQ Privacy Policy</a>.</p>
+
+        <h2>9. Acceptable Use</h2>
+        <p>You must not:</p>
+        <ul>
+          <li>Use RESQ for unlawful activities.</li>
+          <li>Attempt unauthorised access to accounts, systems or workspaces.</li>
+          <li>Interfere with platform security or availability.</li>
+          <li>Upload malicious code or harmful files.</li>
+          <li>Misuse customer information.</li>
+          <li>Reverse engineer or exploit the platform unlawfully.</li>
+          <li>Use the platform to send unauthorised or deceptive communications.</li>
+          <li>Misrepresent AI-generated information as verified facts.</li>
+        </ul>
+        <p>We may restrict access where reasonably necessary to protect the platform, users or third parties.</p>
+
+        <h2>10. Intellectual Property</h2>
+        <p>The RESQ name, branding, interface, original software, design elements and associated project materials are protected by applicable intellectual-property laws. Except where expressly permitted, users may not copy, redistribute, commercially exploit or reproduce substantial parts of the platform without appropriate authorisation.</p>
+        <p>Users retain their rights in their own submitted business information and content. Third-party names, trademarks, software and services remain the property of their respective owners.</p>
+
+        <h2>11. Third-Party Services</h2>
+        <p>RESQ may rely on external providers, including:</p>
+        <ul>
+          <li>Supabase for database and authentication services.</li>
+          <li>Render for backend hosting.</li>
+          <li>Google Gemini for AI functionality.</li>
+          <li>Dellivery TMS for supported shipment-related integrations.</li>
+        </ul>
+        <p>Use of third-party services may also be subject to their separate terms, policies and availability. RESQ is not responsible for independent changes, interruptions or failures of third-party services.</p>
+
+        <h2>12. Availability and Changes</h2>
+        <p>RESQ is an evolving software project. The platform may occasionally experience maintenance periods, technical issues, temporary interruptions, feature modifications, or integration failures. We aim to improve reliability and functionality but do not guarantee uninterrupted or error-free operation.</p>
+
+        <h2>13. Suspension and Termination</h2>
+        <p>Access may be restricted or terminated where these Terms are materially violated, the platform is being misused, unauthorised access or security risks are identified, or continued access creates legal or operational risks. Users may discontinue using RESQ at any time. Information associated with an account may be retained or deleted according to applicable law, the Privacy Policy and available technical processes.</p>
+
+        <h2>14. Disclaimers</h2>
+        <p>RESQ is provided on an evolving, as-available basis. To the extent permitted by applicable law, no guarantee is made that every feature will always be available, AI responses will always be correct, external integrations will always function, shipment or NDR outcomes will be successful, or the platform will be completely free from technical errors. Nothing in these Terms excludes rights or protections that cannot legally be excluded.</p>
+
+        <h2>15. Limitation of Liability</h2>
+        <p>To the extent permitted by applicable law, the operator will not be liable for indirect or consequential losses arising from the use or inability to use RESQ. This provision does not exclude liability that cannot legally be excluded, including liability arising from applicable mandatory legal protections. Users remain responsible for verifying information and reviewing important operational actions before relying on them.</p>
+
+        <h2>16. Governing Law</h2>
+        <p>These Terms are governed by the applicable laws of India. Any disputes will be subject to the jurisdiction of competent courts in India, subject to applicable law.</p>
+
+        <h2>17. Changes to These Terms</h2>
+        <p>These Terms may be updated as RESQ develops or legal requirements change. Updated versions will be published on the official RESQ website with a revised date. Continued use after changes take effect will be subject to applicable legal requirements concerning notice and acceptance.</p>
+
+        <h2>18. Contact Information</h2>
+        <ul>
+          <li><strong>Platform:</strong> RESQ</li>
+          <li><strong>Operator:</strong> Arya Kadu</li>
+          <li><strong>Operator Type:</strong> Individual Project Operator</li>
+          <li><strong>Country:</strong> India</li>
+          <li>A dedicated public contact email is not currently available. Contact information may be added to the official RESQ website when established.</li>
+        </ul>
+
+        <div class="legal-note">End of Terms &amp; Conditions. This is a draft for an independently operated software project. It should be reviewed for legal accuracy and consistency with the actual platform before publication.</div>
+      </article>
     </div>
   </div>
 
@@ -1200,7 +1463,8 @@
       const el = document.getElementById('loading-screen');
       if (!el || el.classList.contains('fade-out')) return;
       el.classList.add('fade-out');
-      showView('public');
+      const h = window.location.hash;
+      showView(h === '#privacy' ? 'privacy' : (h === '#terms' ? 'terms' : 'public'));
       if (!localStorage.getItem('resq_cookie')) document.getElementById('cookie-banner').classList.remove('hidden');
     }
 
