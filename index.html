@@ -2086,17 +2086,32 @@ function buildSidebarHTML(isMobile) {
     function toggleAssistant(force) { const p = document.getElementById('assistant-panel'); if (force === false) p.classList.add('hidden'); else p.classList.toggle('hidden'); }
     let assistantHistory = [];
     let assistantLang = 'en'; // 'en' | 'hinglish' | 'hi' | 'ta'
+    let assistantTopic = '';  // remembers last topic (e.g., 'csv_import', 'ndr', 'shipments')
 
     function detectAssistantLang(text, fallback = assistantLang) {
       if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
       if (/[\u0900-\u097F]/.test(text)) return 'hi';
-      if (/\b(tum|aap|haan|nahi|kya|mera|meri|kaise|karo|batao|namaste|shukriya|dhanyavaad|chahiye|band|ruk|bol|sakte|sakti|baat|mujhe|jawab|karni|madad|bilkul|mein|ab|kar|dunga|hoga|hai|hain|theek|accha|nahin)\b/i.test(text)) {
+      if (/\b(tum|aap|haan|nahi|nhi|kya|mera|meri|kaise|kese|karo|karu|krte|bata|batao|namaste|shukriya|dhanyavaad|chahiye|band|ruk|bol|sakte|sakti|baat|mujhe|jawab|karni|madad|bilkul|mein|mai|ab|kar|dunga|hoga|hai|hain|theek|accha|achha|nahin|pakka|aare|arre|aata|samajh|aaya|vo|woh|kuch|aage)\b/i.test(text)) {
         return 'hinglish';
       }
-      if (/\b(can|could|you|your|me|my|speak|talk|reply|answer|english|hindi|tamil|hinglish|language|languages|show|pending|shipment|status|help|thanks|thank|please|who|what|how|are|do|does|need|other)\b/i.test(text)) {
+      // Only switch back to English if there is clear English phrasing (not just "CSV", "OK", or "NDR")
+      if (/\b(can|could|you|your|me|my|speak|talk|reply|answer|english|hindi|tamil|hinglish|language|languages|show|pending|shipment|status|help|thanks|thank|please|who|what|how|are|do|does|need|other|sure|really)\b/i.test(text)) {
         return 'en';
       }
       return fallback || 'en';
+    }
+
+    function getCsvImportSteps(lang) {
+      if (lang === 'hi') {
+        return 'कोई बात नहीं! मैं स्टेप-बाय-स्टेप बताता हूँ:\n1. बाईं ओर के मेन्यू से Data Imports खोलें।\n2. अपनी CSV फ़ाइल चुनें (जरूरी कॉलम: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode)।\n3. "Upload & Import CSV" पर क्लिक करें।\nनोट: अभी CSV अपलोड का बैकएंड हैंडलर कनेक्ट होना बाकी है। ऐतिहासिक इम्पोर्ट से ग्राहकों को कभी भी अपने-आप मैसेज नहीं जाता।';
+      }
+      if (lang === 'ta') {
+        return 'படிப்படியாக இதோ:\n1. இடது மெனுவில் Data Imports பகுதியைத் திறக்கவும்.\n2. உங்கள் CSV கோப்பைத் தேர்ந்தெடுக்கவும் (தேவையான தலைப்புகள்: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode).\n3. "Upload & Import CSV" பொத்தானை அழுத்தவும்.\nகுறிப்பு: தற்போது CSV பதிவேற்றத்திற்கான பின்தள இணைப்பு இன்னும் முழுமையாக இணைக்கப்படவில்லை. பழைய இறக்குமதிகளால் வாடிக்கையாளர்களுக்கு தானாக செய்தி அனுப்பப்படாது.';
+      }
+      if (lang === 'hinglish') {
+        return 'Koi baat nahi! Main step by step samjhata hoon:\n1. Left sidebar mein Data Imports section kholo.\n2. Apni CSV file choose karo (required headers: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode).\n3. "Upload & Import CSV" button par click karo.\nNote: Abhi is button ka backend upload handler connect hona baaki hai. Historical imports se customers ko kabhi bhi automatically message nahi jaata.';
+      }
+      return 'Here is how CSV import works in RESQ:\n1. Open Data Imports from the left sidebar.\n2. Choose your CSV file with headers: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode.\n3. Click "Upload & Import CSV".\nNote: The backend CSV upload handler is not connected yet. Historical imports never trigger customer messages automatically.';
     }
 
     function buildAssistantReply(rawText) {
@@ -2125,30 +2140,34 @@ function buildSidebarHTML(isMobile) {
         return 'I cannot approve refunds, discounts, or compensation. I can help you review the shipment, schedule a reattempt, or escalate to your operations team.';
       }
 
-      // === GENERAL CONVERSATION (checked BEFORE operational fallback) ===
+      // === PRIORITY 1: Explicit language-switch requests ===
+      const asksHindiSwitch = /(hindi\s+(mai|mein|me)\s+(bata|batao|bolo|jawab|baat)|mujhe\s+hindi|in\s+hindi|hindi\s+please|हिंदी\s+(में|मे)\s+(बता|बताओ|जवाब|बात)|मुझे\s+हिंदी)/i.test(text);
+      const asksHinglishSwitch = /(hinglish\s+(mai|mein|me)\s+(bata|batao|bolo|jawab|baat)|in\s+hinglish|hinglish\s+please)/i.test(text);
+      const asksTamilSwitch = /(tamil\s+(mai|mein|me)|in\s+tamil|தமிழில்\s+(பதில்|சொல்|பேசு))/i.test(text);
+      const asksEnglishSwitch = /(in\s+english|english\s+please|english\s+(mai|mein|me)\s+(bata|batao|bolo))/i.test(text);
 
-      // 1. Explicit language switch requests
-      if (/(mujhe|main|please|ab|from now|reply|answer|talk|speak|baat|jawab).*(hindi|hinglish|tamil|english)/i.test(text) && !/\b(can u|can you|do you|bol sakte|kar sakte|speak\?|talk\?)\b/i.test(text) ||
-          /(हिंदी|தமிழ்|अंग्रेज़ी|हिंग्लिश).*(जवाब|बात|பதில்|பேசு)/i.test(text)) {
-        if (/tamil|தமிழ்/i.test(text)) {
+      if (asksHindiSwitch || asksHinglishSwitch || asksTamilSwitch || asksEnglishSwitch) {
+        if (asksTamilSwitch) {
           assistantLang = 'ta';
-          return 'நிச்சயமாக! இனி நான் தமிழில் பதிலளிப்பேன்.';
+          return assistantTopic === 'csv_import' ? getCsvImportSteps('ta') : 'நிச்சயமாக! இனி நான் தமிழில் பதிலளிப்பேன்.';
         }
-        if (/[\u0900-\u097F]/.test(text) && /हिंदी|हिन्दी/i.test(text)) {
-          assistantLang = 'hi';
-          return 'बिल्कुल! अब मैं हिंदी में जवाब दूँगा।';
-        }
-        if (/hinglish|hindi|हिंग्लिश/i.test(text)) {
-          assistantLang = 'hinglish';
-          return 'Bilkul! Ab main Hindi mein jawab dunga.';
-        }
-        if (/english|अंग्रेज़ी/i.test(text)) {
+        if (asksEnglishSwitch) {
           assistantLang = 'en';
-          return 'Sure! I will continue in English.';
+          return assistantTopic === 'csv_import' ? getCsvImportSteps('en') : 'Sure! I will continue in English.';
         }
+        if (asksHinglishSwitch) {
+          assistantLang = 'hinglish';
+          return assistantTopic === 'csv_import' ? getCsvImportSteps('hinglish') : 'Haan bilkul! Ab main Hinglish mein baat karunga.';
+        }
+        // Hindi switch: preserve Devanagari vs Roman Hindi (Hinglish)
+        assistantLang = /[\u0900-\u097F]/.test(text) ? 'hi' : 'hinglish';
+        if (assistantTopic === 'csv_import') return getCsvImportSteps(assistantLang);
+        return assistantLang === 'hi'
+          ? 'बिल्कुल! अब मैं हिंदी में जवाब दूँगा।'
+          : 'Bilkul! Ab main Hindi mein jawab dunga.';
       }
 
-      // 2. Language capability questions
+      // Language capability questions
       if (/(can\s+(you|u)\s+(speak|talk|understand|reply|chat)|do\s+you\s+speak|which\s+languages|what\s+languages|other\s+languages|bol\s+sakte|baat\s+kar\s+sakte|samajh\s+sakte)/i.test(text) ||
           /(बोल\s+सकते|बात\s+कर\s+सकते|भाषा)/.test(text) ||
           /(பேச\s+முடியுமா|மொழி)/.test(text)) {
@@ -2159,13 +2178,11 @@ function buildSidebarHTML(isMobile) {
 
         if (detectedLang === 'ta') {
           assistantLang = 'ta';
-          if (asksTamil) return 'ஆம்! என்னால் தமிழில் பேச முடியும்.';
-          return 'ஆம்! நான் ஆங்கிலம், இந்தி, ஹிங்கிலிஷ் மற்றும் தமிழில் பேச முடியும்.';
+          return asksTamil ? 'ஆம்! என்னால் தமிழில் பேச முடியும்.' : 'ஆம்! நான் ஆங்கிலம், இந்தி, ஹிங்கிலிஷ் மற்றும் தமிழில் பேச முடியும்.';
         }
         if (detectedLang === 'hi') {
           assistantLang = 'hi';
-          if (asksHindi) return 'हाँ, बिल्कुल! मैं हिंदी में बात कर सकता हूँ।';
-          return 'हाँ! मैं अंग्रेज़ी, हिंदी, हिंग्लिश और तमिल में बात कर सकता हूँ।';
+          return asksHindi ? 'हाँ, बिल्कुल! मैं हिंदी में बात कर सकता हूँ।' : 'हाँ! मैं अंग्रेज़ी, हिंदी, हिंग्लिश और तमिल में बात कर सकता हूँ।';
         }
         if (detectedLang === 'hinglish') {
           assistantLang = 'hinglish';
@@ -2174,49 +2191,85 @@ function buildSidebarHTML(isMobile) {
           if (asksTamil) return 'Haan bilkul! Main Tamil mein bhi baat kar sakta hoon.';
           return 'Haan bilkul! Main English, Hindi, Hinglish aur Tamil mein baat kar sakta hoon.';
         }
-        assistantLang = 'en';
+        // User asked "can u speak hindi" in English — reply affirmatively and remember Hindi is welcome
+        assistantLang = asksHindi ? 'hinglish' : (asksTamil ? 'ta' : 'en');
         if (asksOther) return 'Yes! I can communicate in English, Hindi, Hinglish and Tamil.';
-        if (asksHindi) return 'Yes! I can speak Hindi.';
+        if (asksHindi) return 'Yes! I can speak Hindi. Aap Hindi ya Hinglish mein pooch sakte hain!';
         if (asksHinglish) return 'Yes! I can communicate in Hinglish too.';
         if (asksTamil) return 'Yes! I can communicate in Tamil too.';
         return 'Yes! I can communicate in English, Hindi, Hinglish and Tamil.';
       }
 
-      // 3. Greetings & introductions
-      if (/^(hi+|hello+|hey+|good (morning|afternoon|evening)|namaste|vanakkam|नमस्ते|வணக்கம்)[!.,\s]*$/i.test(text)) {
-        assistantLang = detectedLang;
-        if (assistantLang === 'hi') return 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?';
-        if (assistantLang === 'ta') return 'வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?';
-        if (assistantLang === 'hinglish') return 'Namaste! Aaj main aapki kya madad kar sakta hoon?';
-        return 'Hi! How can I help you today?';
-      }
-
-      // 4. Thanks & acknowledgements
-      if (/^(thanks|thank\s+you|thx|ok|okay|got\s+it|cool|great|shukriya|dhanyavaad|theek\s+hai|accha|धन्यवाद|शुक्रिया|நன்றி)[!.,\s]*$/i.test(text)) {
-        assistantLang = detectedLang;
-        if (assistantLang === 'ta') return 'நன்றி! வேறு ஏதேனும் உதவி வேண்டுமா?';
-        if (assistantLang === 'hi') return 'आपका स्वागत है! क्या मैं कुछ और मदद कर सकता हूँ?';
-        if (assistantLang === 'hinglish') return 'Koi baat nahi! Kya main kuch aur madad kar sakta hoon?';
-        return "You're welcome! Let me know if there's anything else I can help with.";
-      }
-
-      // 5. General help / who are you
-      if (/^(help|i need help|can you help me|what can you do|who are you|madad|tum meri help kar sakte ho|உதவி|मदद|क्या तुम मेरी मदद कर सकते हो|நீங்கள் எனக்கு உதவ முடியுமா)[?!.,\s]*$/i.test(text)) {
-        assistantLang = detectedLang;
-        if (assistantLang === 'hi') return 'हाँ, बिल्कुल! मैं आपके शिपमेंट स्टेटस, पेंडिंग NDR, कस्टमर चैट और री-अटेम्प्ट में मदद कर सकता हूँ। आप किस बारे में जानना चाहते हैं?';
-        if (assistantLang === 'ta') return 'ஆம், நிச்சயமாக! ஷிப்மெண்ட் நிலை, நிலுவை NDR, வாடிக்கையாளர் உரையாடல்கள் மற்றும் மீண்டும் டெலிவரி செய்வது குறித்து உதவ முடியும். எதைப் பார்க்க விரும்புகிறீர்கள்?';
-        if (assistantLang === 'hinglish') return 'Haan bilkul! Main shipment status, pending NDRs, conversations, aur reattempts mein help kar sakta hoon. Aapko kis cheez mein help chahiye?';
-        return 'I can help you check shipment status, review pending NDRs, look at conversations, or prepare a delivery reattempt. What would you like to look into?';
-      }
-
-      // Keep active language preference for follow-up turns
+      // === PRIORITY 2: General conversation & contextual follow-ups ===
       const lang = detectedLang;
       assistantLang = lang;
 
-      // === OPERATIONAL INTENTS ===
+      // Greetings
+      if (/^(hi+|hello+|hey+|good (morning|afternoon|evening)|namaste|vanakkam|नमस्ते|வணக்கம்)[!.,\s]*$/i.test(text)) {
+        if (lang === 'hi') return 'नमस्ते! आज मैं आपकी क्या मदद कर सकता हूँ?';
+        if (lang === 'ta') return 'வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?';
+        if (lang === 'hinglish') return 'Namaste! Aaj main aapki kya madad kar sakta hoon?';
+        return 'Hi! How can I help you today?';
+      }
 
-      // Pending NDRs
+      // Contextual follow-up ("अच्छा, आगे बताओ।", "aage batao", "tell me more")
+      if (/(aage\s+bata|aur\s+bata|आगे\s+बता|और\s+बता|tell\s+me\s+more|what\s+next|next\s+step)/i.test(text)) {
+        if (assistantTopic === 'csv_import') {
+          if (lang === 'hi') return 'CSV फ़ाइल तैयार करते समय पहली लाइन में यही हेडर रखें: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode। फिर "Upload & Import CSV" पर क्लिक करें। अभी बैकएंड अपलोड हैंडलर जुड़ना बाकी है।';
+          if (lang === 'hinglish') return 'CSV file ki pehli row mein yeh headers rakho: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode. Phir "Upload & Import CSV" par click karo. Note: backend upload handler abhi connect hona baaki hai.';
+          return 'Make sure the first row of your CSV has these exact headers: awbNumber, orderId, customerName, phone, courier, paymentType, addressLine, pincode. Then click "Upload & Import CSV". Note that the backend upload handler is not connected yet.';
+        }
+        if (lang === 'hi') return 'आप किस विषय के बारे में आगे जानना चाहते हैं—CSV इम्पोर्ट, शिपमेंट स्टेटस, या पेंडिंग NDR?';
+        if (lang === 'hinglish') return 'Aap kis topic ke baare mein aage jaanna chahte hain—CSV import, shipment status, ya pending NDRs?';
+        return 'Which topic would you like to continue with—CSV import, shipment status, or pending NDRs?';
+      }
+
+      // Short conversational replies (pakka, achha, okay, haan, nahi, really?, sure, thanks, samajh nahi aaya)
+      if (/^(pakka|really\??|sach\s+mein\??|for\s+real\??)[?!.,\s]*$/i.test(text)) {
+        if (lang === 'hi') return 'हाँ, बिल्कुल पक्का! आप चाहें तो अभी कोई सवाल पूछकर आज़मा सकते हैं।';
+        if (lang === 'hinglish') return 'Haan bilkul pakka! Bolo, kis cheez mein madad chahiye?';
+        return 'Yes, for sure! What can I help you with?';
+      }
+      if (/^(samajh\s+(nahi|nhi)\s+aaya|nahi\s+samjha|didn'?t\s+understand|समझ\s+नहीं\s+आया)[!.,\s]*$/i.test(text)) {
+        if (assistantTopic === 'csv_import') return getCsvImportSteps(lang);
+        if (lang === 'hi') return 'कोई बात नहीं! मैं आसान शब्दों में फिर से समझा देता हूँ—आप कौन सा हिस्सा जानना चाहते हैं?';
+        if (lang === 'hinglish') return 'Koi baat nahi! Main simple tareeke se phir se samjha deta hoon—batao kaunsa step clear nahi hua?';
+        return 'No worries! Let me explain more simply—which part would you like me to clarify?';
+      }
+      if (/^(thanks|thank\s+you|thx|ok|okay|got\s+it|cool|great|sure|haan|han|nahi|nhi|yes|no|shukriya|dhanyavaad|theek\s+hai|accha|achha|धन्यवाद|शुक्रिया|நன்றி)[!.,\s]*$/i.test(text)) {
+        if (lang === 'ta') return 'நன்றி! வேறு ஏதேனும் உதவி வேண்டுமா?';
+        if (lang === 'hi') return 'अच्छा! क्या मैं किसी और चीज़ में मदद कर सकता हूँ?';
+        if (lang === 'hinglish') return 'Theek hai! Batao, kya main kuch aur madad kar sakta hoon?';
+        return "Got it! Let me know if there's anything else I can help with.";
+      }
+
+      // General help
+      if (/^(help|i need help|can you help me|what can you do|who are you|madad|tum meri help kar sakte ho|உதவி|मदद|क्या तुम मेरी मदद कर सकते हो|நீங்கள் எனக்கு உதவ முடியுமா)[?!.,\s]*$/i.test(text)) {
+        if (lang === 'hi') return 'हाँ, बिल्कुल! मैं आपके शिपमेंट स्टेटस, पेंडिंग NDR, CSV इम्पोर्ट और कस्टमर चैट में मदद कर सकता हूँ। आप किस बारे में जानना चाहते हैं?';
+        if (lang === 'ta') return 'ஆம், நிச்சயமாக! ஷிப்மெண்ட் நிலை, நிலுவை NDR, CSV இறக்குமதி மற்றும் உரையாடல்களில் உதவ முடியும். எதைப் பார்க்க விரும்புகிறீர்கள்?';
+        if (lang === 'hinglish') return 'Haan bilkul! Main shipment status, pending NDRs, CSV import, aur conversations mein help kar sakta hoon. Aapko kis cheez mein help chahiye?';
+        return 'I can help you check shipment status, review pending NDRs, explain CSV imports, or look at conversations. What would you like to look into?';
+      }
+
+      // === PRIORITY 3: Feature-help requests (CSV import, team, integrations) ===
+      if (/\b(import|csv|upload)\b|इम्पोर्ट|सीएसवी/i.test(text)) {
+        assistantTopic = 'csv_import';
+        return getCsvImportSteps(lang);
+      }
+      if (/\b(team|invite|member|role)\b/i.test(text)) {
+        assistantTopic = 'team';
+        return lang === 'hinglish'
+          ? 'Team & Access mein jaakar aap Operator, Manager, ya Administrator role ke saath member invite kar sakte hain. Real email delivery ke liye backend par Resend credentials configure hona zaroori hai.'
+          : 'You can manage roles (Operator, Manager, Administrator) and send invitations in Team & Access. Note that real email delivery requires Resend credentials configured on the backend.';
+      }
+      if (/\b(integration|dellivery|delhivery|tms|whatsapp)\b/i.test(text)) {
+        assistantTopic = 'integrations';
+        return 'TMS and WhatsApp Business connections are configured in Integrations. Right now, credentials must be connected on the backend before live carrier actions run.';
+      }
+
+      // === PRIORITY 4: Operational shipment / NDR requests ===
       if (/\b(ndr|failed delivery|pending ndr|why did|fail)\b|एनडीआर|டெலிவரி தோல்வி/i.test(text)) {
+        assistantTopic = 'ndr';
         if (!NDR_RECORDS.length) {
           if (lang === 'hi') return isDemoMode ? 'अभी कोई सैंपल NDR रिकॉर्ड लोड नहीं है।' : 'आपके लाइव वर्कस्पेस में अभी कोई NDR रिकॉर्ड नहीं है।';
           if (lang === 'ta') return isDemoMode ? 'தற்போது மாதிரி NDR பதிவுகள் எதுவும் இல்லை.' : 'உங்கள் நேரலை பணிப்பகுதியில் இன்னும் NDR பதிவுகள் எதுவும் இல்லை.';
@@ -2230,8 +2283,8 @@ function buildSidebarHTML(isMobile) {
         if (lang === 'hinglish') return `Abhi ${openNdrs.length} pending NDRs hain${modeTag}${top ? ': ' + top : ''}. Kisi ek AWB ke baare mein detail chahiye?`;
         return `You currently have ${openNdrs.length} pending NDR(s) out of ${NDR_RECORDS.length} total${modeTag}${top ? `: ${top}.` : '.'} Would you like to check a specific AWB or open NDR Management?`;
       }
-      // Shipment status / tracking
       if (/\b(shipment|track|status|awb|order)\b|शिपमेंट|நிலை/i.test(text)) {
+        assistantTopic = 'shipments';
         const awbMatch = text.match(/AWB[-A-Z0-9]+/i);
         if (awbMatch) {
           const found = SHIPMENTS.find(s => String(s.awb).toLowerCase() === awbMatch[0].toLowerCase());
@@ -2248,30 +2301,21 @@ function buildSidebarHTML(isMobile) {
         const delivered = SHIPMENTS.filter(s => ['DELIVERED', 'RECOVERED'].includes(String(s.status).toUpperCase())).length;
         return `You have ${SHIPMENTS.length} shipment(s) in this workspace${modeTag} (${delivered} delivered/recovered). Share an AWB number if you want a specific lookup.`;
       }
-      // Reattempt / address update (suggestion only — requires confirmation before TMS write)
       if (/\b(reattempt|reschedule|another attempt|address|pincode|phone)\b|पता|முகவரி/i.test(text)) {
+        assistantTopic = 'reattempt';
         return 'I can help prepare a delivery reattempt or address correction. For safety, TMS changes require explicit confirmation and customer verification—please share the AWB number or open the conversation in NDR Management to review it first.';
       }
-      // Analytics / reports
       if (/\b(analytics|report|metrics|rate|summary)\b/i.test(text)) {
+        assistantTopic = 'analytics';
         if (!ANALYTICS_SUMMARY?.counts) return 'Analytics data is not available yet for this workspace.';
         const c = ANALYTICS_SUMMARY.counts;
         return `Current summary${modeTag}: ${c.totalNdr ?? 0} NDRs, ${c.totalConversations ?? 0} conversations, ${c.rescuedShipments ?? 0} rescued shipments.`;
       }
-      // Team / invites / integrations / imports
-      if (/\b(team|invite|member|role)\b/i.test(text)) {
-        return 'You can manage roles (Operator, Manager, Administrator) and send invitations in Team & Access. Note that real email delivery requires Resend credentials configured on the backend.';
-      }
-      if (/\b(integration|dellivery|delhivery|tms|whatsapp)\b/i.test(text)) {
-        return 'TMS and WhatsApp Business connections are configured in Integrations. Right now, credentials must be connected on the backend before live carrier actions run.';
-      }
-      if (/\b(import|csv|upload)\b/i.test(text)) {
-        return 'Historical CSV imports can be done in Data Imports. Historical imports never trigger customer messages automatically.';
-      }
-      // Fallback clarification in the active language & script
-      if (lang === 'hi') return 'मैं पूरी तरह समझ नहीं पाया। क्या आप शिपमेंट स्टेटस, पेंडिंग NDR, या किसी कस्टमर चैट के बारे में पूछ रहे हैं?';
-      if (lang === 'ta') return 'எனக்கு தெளிவாகப் புரியவில்லை. ஷிப்மெண்ட் நிலை, நிலுவை NDR அல்லது வாடிக்கையாளர் உரையாடல் குறித்துக் கேட்கிறீர்களா?';
-      if (lang === 'hinglish') return 'Main poori tarah samajh nahi paaya. Kya aap shipment status, pending NDR, ya kisi conversation ke baare mein pooch rahe hain?';
+
+      // === PRIORITY 5: Clarification fallback (in active language & script) ===
+      if (lang === 'hi') return 'मैं पूरी तरह समझ नहीं पाया। क्या आप शिपमेंट स्टेटस, पेंडिंग NDR, या CSV इम्पोर्ट के बारे में पूछ रहे हैं?';
+      if (lang === 'ta') return 'எனக்கு தெளிவாகப் புரியவில்லை. ஷிப்மெண்ட் நிலை, நிலுவை NDR அல்லது CSV இறக்குமதி குறித்துக் கேட்கிறீர்களா?';
+      if (lang === 'hinglish') return 'Main poori tarah samajh nahi paaya. Kya aap shipment status, pending NDR, ya CSV import ke baare mein pooch rahe hain?';
       return 'Could you clarify a bit? Are you asking about a shipment status, pending NDRs, a customer conversation, or a workspace setting?';
     }
 
