@@ -129,17 +129,21 @@
     .onboard-pill.done { background: var(--olive); color: var(--ivory); border-color: var(--olive); }
 
     #view-dashboard { display: flex; align-items: flex-start; background: var(--ivory); }
-    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 0.75rem 0.85rem; overflow: hidden; }
-    .dash-nav { flex: 1; display: flex; flex-direction: column; gap: 0.48rem; margin-top: 0.65rem; }
-    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; color: var(--sand); text-transform: uppercase; padding: 0 0.55rem; margin-bottom: 0.15rem; }
-    .nav-group-items { display: flex; flex-direction: column; gap: 2px; }
-    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0.55rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }
-    .nav-item:hover { background: var(--olive-soft); color: #fff; }
+    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1rem 0.9rem; overflow-y: auto; }
+    .dash-nav { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; margin-top: 0.9rem; margin-bottom: 0.75rem; }
+    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; color: var(--sand); text-transform: uppercase; padding: 0 0.6rem; margin-bottom: 0.28rem; }
+    .nav-group-items { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.42rem 0.6rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }.nav-item:hover { background: var(--olive-soft); color: #fff; }
     .nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
     .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
     .dash-profile { border-top: 1px solid rgba(216, 191, 160, 0.22); padding-top: 0.65rem; margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--sand); color: var(--olive); font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(38, 59, 54, 0.15); }
-
+    .profile-menu-wrap { position: relative; display: inline-flex; }
+    .profile-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 190px; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 10px; box-shadow: 0 10px 28px rgba(27, 43, 39, 0.16); padding: 0.35rem; z-index: 110; display: flex; flex-direction: column; gap: 2px; }
+    .profile-dropdown-item { width: 100%; text-align: left; padding: 0.5rem 0.7rem; border-radius: 7px; font-size: 0.83rem; font-weight: 500; color: var(--text); transition: background 0.15s; }
+    .profile-dropdown-item:hover { background: var(--sand-light); color: var(--olive); }
+    .profile-dropdown-item.danger { color: #8A2C20; border-top: 1px solid var(--border); margin-top: 2px; padding-top: 0.55rem; border-radius: 0 0 7px 7px; }
+    .profile-dropdown-item.danger:hover { background: #F4DCD8; }
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(27, 43, 39, 0.55); z-index: 90; display: none; }
     .drawer-backdrop.open { display: block; }
     .mobile-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 285px; max-width: 85vw; background: var(--olive); color: var(--ivory); z-index: 100; transform: translateX(-100%); transition: transform 0.24s ease; display: flex; flex-direction: column; padding: 1rem; overflow-y: auto; }
@@ -424,11 +428,11 @@
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
         </form>
-        <div style="text-align:center;margin-top:0.85rem;">
-          <button style="font-size:0.8rem;font-weight:600;color:var(--olive);" onclick="enterDemo()">Explore Sample Demo →</button>
+        <div style="border-top:1px solid var(--border);margin-top:1.1rem;padding-top:0.95rem;text-align:center;font-size:0.84rem;color:var(--muted);">
+          Don't have an account? <button type="button" style="color:var(--terracotta);font-weight:600;" onclick="showView('signup')">Create One</button>
         </div>
-        <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem;text-align:center;">
-          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="showView('signup')">Create an Account</button>
+        <div style="text-align:center;margin-top:0.65rem;">
+          <button type="button" style="font-size:0.78rem;color:var(--olive);text-decoration:underline;" onclick="enterDemo()">Explore Sample Demo</button>
         </div>
       </div>
     </div>
@@ -463,21 +467,25 @@
     <div class="auth-body">
       <div class="auth-card">
         <h2 style="font-family:var(--serif);font-size:1.95rem;color:var(--olive);text-align:center;">Create your RESQ account</h2>
-        <form onsubmit="handleSignUp(event)" novalidate>
+        <button type="button" class="btn btn-soft" style="width:100%;background:#fff;margin-top:0.9rem;" onclick="beginGoogleOAuth()">
+          <span style="font-weight:700;color:#4285F4;">G</span> Continue with Google
+        </button>
+        <div class="divider-or">or register with email</div>
+        <form onsubmit="handleSignUp(event)" novalidate autocomplete="on">
           <div class="form-group">
             <label class="form-label">Administrator Full Name *</label>
-            <input id="su-name" class="form-input" maxlength="80" placeholder="e.g., Arya Kadu" />
+            <input id="su-name" class="form-input" maxlength="80" autocomplete="name" placeholder="e.g., Arya Kadu" />
             <div class="form-error" id="su-name-err">Full name is required (min 2 chars).</div>
           </div>
           <div class="form-group">
             <label class="form-label">Business Email *</label>
-            <input id="su-email" class="form-input" type="email" maxlength="120" placeholder="name@company.com" />
+            <input id="su-email" class="form-input" type="email" maxlength="120" autocomplete="email" placeholder="name@company.com" />
             <div class="form-error" id="su-email-err">Enter a valid work email.</div>
           </div>
           <div class="form-group">
             <label class="form-label">Password *</label>
             <div class="input-wrap">
-              <input id="su-pass" class="form-input" type="password" maxlength="128" placeholder="At least 8 characters" oninput="updateStrength(this.value)" />
+              <input id="su-pass" class="form-input" type="password" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" oninput="updateStrength(this.value)" />
               <button type="button" class="eye-btn" onclick="togglePass('su-pass', this)">Show</button>
             </div>
             <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
@@ -485,7 +493,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">Confirm Password *</label>
-            <input id="su-confirm" class="form-input" type="password" maxlength="128" placeholder="Re-enter password" />
+            <input id="su-confirm" class="form-input" type="password" maxlength="128" autocomplete="new-password" placeholder="Re-enter password" />
             <div class="form-error" id="su-confirm-err">Passwords do not match.</div>
           </div>
           <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;margin-bottom:0.85rem;">
@@ -494,6 +502,12 @@
           <div class="form-error" id="su-terms-err" style="margin-top:-0.5rem;margin-bottom:0.75rem;">Please accept the terms to continue.</div>
           <button type="submit" class="btn btn-primary" style="width:100%;">Create Account & Start Onboarding</button>
         </form>
+        <div style="border-top:1px solid var(--border);margin-top:1.1rem;padding-top:0.9rem;text-align:center;font-size:0.84rem;color:var(--muted);">
+          Already have an account? <button type="button" style="color:var(--terracotta);font-weight:600;" onclick="showView('signin')">Sign In</button>
+        </div>
+        <div style="text-align:center;margin-top:0.55rem;">
+          <button type="button" style="font-size:0.8rem;color:var(--olive);text-decoration:underline;" onclick="showView('public')">← Back to Website</button>
+        </div>
       </div>
     </div>
   </div>
@@ -529,7 +543,15 @@
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="unread-dot"></span>
       </button>
-      <button class="avatar" id="top-avatar-m" title="Profile" onclick="navigateDash('settings')">RK</button>
+      <div class="profile-menu-wrap">
+        <button class="avatar" id="top-avatar-m" title="Profile" aria-haspopup="menu" aria-expanded="false" onclick="toggleProfileDropdown(event, 'm')">RK</button>
+        <div class="profile-dropdown hidden" id="profile-dropdown-m" role="menu">
+          <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('profile')">My Profile</button>
+          <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('settings')">General Settings</button>
+          <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('account')">Account Settings</button>
+          <button class="profile-dropdown-item danger" role="menuitem" onclick="closeProfileDropdowns();handleResqLogout()">Logout</button>
+        </div>
+      </div>
     </div>
 
     <aside class="dash-sidebar" id="dash-sidebar-desktop"></aside>
@@ -574,9 +596,15 @@
               <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span class="unread-dot"></span>
             </button>
-            <button class="avatar" id="top-avatar-d" title="Profile" onclick="navigateDash('settings')">RK</button>
-            <button class="btn btn-outline btn-sm hidden" id="exit-demo-btn-d" onclick="exitDemo()">Exit Demo</button>
-          </div>
+            <div class="profile-menu-wrap">
+              <button class="avatar" id="top-avatar-d" title="Profile" aria-haspopup="menu" aria-expanded="false" onclick="toggleProfileDropdown(event, 'd')">RK</button>
+              <div class="profile-dropdown hidden" id="profile-dropdown-d" role="menu">
+                <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('profile')">My Profile</button>
+                <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('settings')">General Settings</button>
+                <button class="profile-dropdown-item" role="menuitem" onclick="closeProfileDropdowns();navigateDash('account')">Account Settings</button>
+                <button class="profile-dropdown-item danger" role="menuitem" onclick="closeProfileDropdowns();handleResqLogout()">Logout</button>
+              </div>
+            </div> </div>
         </div>
       </header>
       <div id="dash-content"></div>
@@ -723,11 +751,7 @@
     function syncWorkspaceHeader() {
       const label = isDemoMode ? 'Apex D2C Global (Sample)' : (resqWorkspace?.name || 'Workspace');
       document.querySelectorAll('[data-workspace-name]').forEach(el => { el.textContent = label; });
-      const showExit = isDemoMode && !hasActiveSession;
-      ['exit-demo-btn-d'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) btn.classList.toggle('hidden', !showExit);
-      });
+      // Exit Demo button now lives directly inside the desktop & mobile sidebars.
       const badgeText = isDemoMode ? 'DEMO MODE' : 'LIVE WORKSPACE';
       document.getElementById('demo-badge-m').textContent = badgeText;
       document.getElementById('demo-badge-d').textContent = isDemoMode ? 'DEMO MODE — Sample Data' : 'LIVE WORKSPACE';
@@ -823,6 +847,12 @@
       } else if (ndrRes.status === 'rejected') {
         ndrLoadError = ndrRes.reason?.message || 'Failed to load NDR records.';
       }
+      if (convRes.status === 'fulfilled' && Array.isArray(convRes.value?.data)) {
+        conversationsLoadError = '';
+        CONVERSATIONS = convRes.value.data;
+      } else if (convRes.status === 'rejected') {
+        conversationsLoadError = convRes.reason?.message || 'Failed to load conversations.';
+      }
       if (analyticsRes.status === 'fulfilled' && analyticsRes.value?.counts) {
         analyticsLoadError = '';
         ANALYTICS_SUMMARY = analyticsRes.value;
@@ -867,7 +897,19 @@
     async function restoreResqSession() {
       try {
         const me = await fetchAuthMeOnce(true);
-        await routeAfterAuthentication(me);
+        const user = me.user || {};
+        resqMemberships = Array.isArray(me.memberships) ? me.memberships : [];
+        const firstMembership = resqMemberships[0];
+        currentUser = {
+          name: user.fullName || user.name || user.email || 'RESQ User',
+          role: normalizeRole(firstMembership?.role || user.role || 'Administrator')
+        };
+        hasActiveSession = true;
+        isDemoMode = false;
+        syncAvatars();
+        if (firstMembership) {
+          resqWorkspace = firstMembership.business || { id: firstMembership.businessId, name: 'Workspace', onboardingStatus: firstMembership.business?.onboardingStatus };
+        }
       } catch (err) {
         if (err?.status === 401 || err?.status === 403) {
           hasActiveSession = false;
@@ -884,11 +926,7 @@
       const el = document.getElementById('loading-screen');
       if (!el || el.classList.contains('fade-out')) return;
       el.classList.add('fade-out');
-      if (hasActiveSession && !isDemoMode) {
-        showView(resqWorkspace?.onboardingStatus === 'COMPLETED' ? 'dashboard' : 'onboarding');
-      } else {
-        showView('public');
-      }
+      showView('public');
       if (!localStorage.getItem('resq_cookie')) document.getElementById('cookie-banner').classList.remove('hidden');
     }
 
@@ -993,12 +1031,97 @@
       apiRequest('/auth/logout', { method: 'POST', skipTenant: true, timeoutMs: 8000 }).catch(() => {});
     }
 
+    const DEMO_BUSINESS_INFO = {
+      name: 'Apex D2C Global (Sample)',
+      email: 'ops@apexd2c-demo.example',
+      location: 'Tower B, CyberHub, Gurugram, Haryana 122002',
+      hours: 'Mon – Sat, 9:00 AM – 8:00 PM IST'
+    };
+
+    const DEMO_TIMELINES = {
+      'AWB-8849201': [
+        { eventType: 'NDR_DETECTED', actorType: 'carrier', occurredAt: '2026-12-25T05:10:00Z' },
+        { eventType: 'CONVERSATION_STARTED', actorType: 'ai_agent', occurredAt: '2026-12-25T05:12:00Z' },
+        { eventType: 'REATTEMPT_REQUESTED', actorType: 'customer', occurredAt: '2026-12-25T05:18:00Z' },
+        { eventType: 'REATTEMPT_CONFIRMED', actorType: 'ai_agent', occurredAt: '2026-12-25T05:19:00Z' }
+      ],
+      'AWB-8849202': [
+        { eventType: 'NDR_DETECTED', actorType: 'carrier', occurredAt: '2026-12-25T06:30:00Z' },
+        { eventType: 'CONVERSATION_STARTED', actorType: 'ai_agent', occurredAt: '2026-12-25T06:32:00Z' },
+        { eventType: 'ADDRESS_CORRECTION_REQUESTED', actorType: 'customer', occurredAt: '2026-12-25T06:40:00Z' },
+        { eventType: 'ADDRESS_CORRECTION_CONFIRMED', actorType: 'ai_agent', occurredAt: '2026-12-25T06:41:00Z' }
+      ],
+      'AWB-8849203': [
+        { eventType: 'NDR_DETECTED', actorType: 'carrier', occurredAt: '2026-12-25T08:00:00Z' },
+        { eventType: 'CONVERSATION_STARTED', actorType: 'ai_agent', occurredAt: '2026-12-25T08:02:00Z' },
+        { eventType: 'HUMAN_TAKEOVER', actorType: 'operator', occurredAt: '2026-12-25T08:15:00Z' }
+      ]
+    };
+
     function enterDemo() {
       isDemoMode = true;
       hasActiveSession = false;
+      currentUser = { name: 'Demo Operator', role: 'Administrator' };
       SHIPMENTS = [
-        { awb: 'AWB-8849201', order: 'ORD-44912', cust: 'R. Sharma', phone: '+91 ••••• •4120', courier: 'Delhivery', pay: 'COD', attempts: 2, status: 'FAILED_ATTEMPT', rec: 'In AI Recovery', addr: 'Sector 14, Gurugram, 122001' }
+        { awb: 'AWB-8849201', order: 'ORD-44912', cust: 'R. Sharma', phone: '+91 ••••• •4120', courier: 'Delhivery', pay: 'COD', attempts: 2, status: 'RECOVERED', rec: 'Reattempt Scheduled', addr: 'Sector 14, Gurugram, 122001' },
+        { awb: 'AWB-8849202', order: 'ORD-44918', cust: 'A. Nair', phone: '+91 ••••• •7831', courier: 'BlueDart', pay: 'COD', attempts: 1, status: 'FAILED_ATTEMPT', rec: 'Address Updated', addr: 'Flat 4B, Indiranagar, Bengaluru, 560038' },
+        { awb: 'AWB-8849203', order: 'ORD-44925', cust: 'S. Verma', phone: '+91 ••••• •9942', courier: 'Delhivery', pay: 'COD', attempts: 2, status: 'FAILED_ATTEMPT', rec: 'Human Takeover', addr: 'Lane 6, Koregaon Park, Pune, 411001' },
+        { awb: 'AWB-8849204', order: 'ORD-44931', cust: 'P. Iyer', phone: '+91 ••••• •3156', courier: 'Shiprocket', pay: 'PREPAID', attempts: 1, status: 'DELIVERED', rec: 'Delivered', addr: 'Anna Nagar East, Chennai, 600102' },
+        { awb: 'AWB-8849205', order: 'ORD-44939', cust: 'M. Khan', phone: '+91 ••••• •6204', courier: 'Ecom Express', pay: 'COD', attempts: 3, status: 'RTO_INITIATED', rec: 'RTO Requested', addr: 'Banjara Hills, Hyderabad, 500034' }
       ];
+      NDR_RECORDS = [
+        { id: 'ndr-demo-1', shipment: { awbNumber: 'AWB-8849201', courier: 'Delhivery' }, reasonCategory: 'CUSTOMER_NOT_REACHABLE', attemptNumber: 2, status: 'RESOLVED' },
+        { id: 'ndr-demo-2', shipment: { awbNumber: 'AWB-8849202', courier: 'BlueDart' }, reasonCategory: 'ADDRESS_ISSUE', attemptNumber: 1, status: 'ACTION_CONFIRMED' },
+        { id: 'ndr-demo-3', shipment: { awbNumber: 'AWB-8849203', courier: 'Delhivery' }, reasonCategory: 'CUSTOMER_REFUSED', attemptNumber: 2, status: 'ESCALATED' },
+        { id: 'ndr-demo-4', shipment: { awbNumber: 'AWB-8849205', courier: 'Ecom Express' }, reasonCategory: 'COD_NOT_READY', attemptNumber: 3, status: 'RTO_INITIATED' }
+      ];
+      CONVERSATIONS = [
+        {
+          id: 'conv-demo-1',
+          status: 'RESOLVED',
+          shipment: { awbNumber: 'AWB-8849201', courier: 'Delhivery' },
+          customer: { fullName: 'R. Sharma' },
+          messages: [
+            { senderType: 'AI_AGENT', body: 'Hi! Delivery attempt #2 for ORD-44912 was missed. Would you like to schedule a reattempt?' },
+            { senderType: 'CUSTOMER', body: 'Yes, please deliver tomorrow morning between 9 AM and 1 PM.' },
+            { senderType: 'AI_AGENT', body: 'Got it! Reattempt scheduled for tomorrow morning slot.' }
+          ]
+        },
+        {
+          id: 'conv-demo-2',
+          status: 'OPEN',
+          shipment: { awbNumber: 'AWB-8849202', courier: 'BlueDart' },
+          customer: { fullName: 'A. Nair' },
+          messages: [
+            { senderType: 'AI_AGENT', body: 'Hi! Our courier needed a landmark to complete delivery of ORD-44918. Could you share it?' },
+            { senderType: 'CUSTOMER', body: 'Flat 4B, above Green Leaf Cafe, Indiranagar 560038.' },
+            { senderType: 'AI_AGENT', body: 'Thank you! We verified pincode 560038 and updated your address.' }
+          ]
+        },
+        {
+          id: 'conv-demo-3',
+          status: 'HUMAN_TAKEOVER',
+          escalationReason: 'Customer requested order cancellation / disputed delivery',
+          shipment: { awbNumber: 'AWB-8849203', courier: 'Delhivery' },
+          customer: { fullName: 'S. Verma' },
+          messages: [
+            { senderType: 'AI_AGENT', body: 'Hi! We noticed delivery for ORD-44925 was refused. Can we help reschedule?' },
+            { senderType: 'CUSTOMER', body: 'I want to talk to a support person about this order.' },
+            { senderType: 'AI_AGENT', body: 'Connecting you with our operations team right away.' }
+          ]
+        }
+      ];
+      selectedConvId = 'conv-demo-2';
+      timelineAwbFilter = 'AWB-8849201';
+      TIMELINE_EVENTS = DEMO_TIMELINES['AWB-8849201'];
+      ANALYTICS_SUMMARY = {
+        counts: { totalNdr: 4, totalConversations: 3, resolvedConversations: 1, resolvedNdr: 1, rescuedShipments: 2 },
+        rates: { contactRate: 75, rescueRate: 50 },
+        timing: { avgResolutionTimeHours: 1.4, medianResolutionTimeHours: 1.4 },
+        costPerRescuedShipment: null,
+        note: 'DEMO MODE — Sample figures for demonstration only.'
+      };
+      shipmentsLoadError = ''; ndrLoadError = ''; conversationsLoadError = ''; analyticsLoadError = ''; timelineLoadError = '';
       currentDashPage = 'overview';
       showView('dashboard');
       showToast('Sample Demo workspace opened.');
@@ -1009,7 +1132,11 @@
       SHIPMENTS = [];
       NDR_RECORDS = [];
       CONVERSATIONS = [];
+      TIMELINE_EVENTS = [];
+      ANALYTICS_SUMMARY = null;
+      timelineAwbFilter = '';
       selectedConvId = null;
+      currentUser = { name: 'RESQ User', role: 'Operator' };
       showView('public');
       showToast('Exited Sample Demo.');
     }
@@ -1084,7 +1211,7 @@
     }
 
     function buildSidebarHTML(isMobile) {
-      return `<div style="display:flex;align-items:center;justify-content:space-between;"><button class="brand-lockup" onclick="showView('public');toggleMobileDrawer(false);"><span class="brand-box" style="background:var(--olive-soft);border-color:rgba(216,191,160,0.4);">${resqLogoSVG(18,true)}</span><span class="brand-word light">RESQ</span></button>${isMobile?`<button style="color:var(--ivory);font-size:1.4rem;" onclick="toggleMobileDrawer(false)">×</button>`:''}</div><nav class="dash-nav">${NAV_GROUPS.map(g=>`<div><div class="nav-group-label">${g.label}</div><div class="nav-group-items">${g.items.map(it=>`<button class="nav-item ${currentDashPage===it.id?'active':''}" onclick="navigateDash('${it.id}');toggleMobileDrawer(false);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${it.icon}</svg><span>${it.label}</span></button>`).join('')}</div></div>`).join('')}</nav>${isMobile && isDemoMode && !hasActiveSession ? `<button class="btn btn-outline btn-sm" style="width:100%;margin-top:0.65rem;border-color:var(--sand);color:var(--ivory);" onclick="toggleMobileDrawer(false);exitDemo();">Exit Demo</button>` : ''}<div class="dash-profile"><div style="display:flex;align-items:center;gap:0.55rem;"><span class="avatar">${getInitials(currentUser.name)}</span><div><div style="font-size:0.78rem;font-weight:600;color:var(--ivory);">${esc(currentUser.name)}</div><div style="font-size:0.68rem;color:var(--sand);">${esc(currentUser.role)}</div></div></div><button title="Sign out" style="color:var(--sand);font-size:0.9rem;" onclick="handleResqLogout()">↪</button></div>`;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;"><button class="brand-lockup" onclick="showView('public');toggleMobileDrawer(false);"><span class="brand-box" style="background:var(--olive-soft);border-color:rgba(216,191,160,0.4);">${resqLogoSVG(18,true)}</span><span class="brand-word light">RESQ</span></button>${isMobile?`<button style="color:var(--ivory);font-size:1.4rem;" onclick="toggleMobileDrawer(false)">×</button>`:''}</div><nav class="dash-nav">${NAV_GROUPS.map(g=>`<div><div class="nav-group-label">${g.label}</div><div class="nav-group-items">${g.items.map(it=>`<button class="nav-item ${currentDashPage===it.id?'active':''}" onclick="navigateDash('${it.id}');toggleMobileDrawer(false);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${it.icon}</svg><span>${it.label}</span></button>`).join('')}</div></div>`).join('')}</nav>${isDemoMode && !hasActiveSession ? `<button class="btn btn-sm" style="width:100%;margin-top:0.4rem;border:1px solid rgba(216,191,160,0.45);color:var(--sand);background:transparent;" onclick="toggleMobileDrawer(false);exitDemo();">Exit Demo</button>` : ''}<div class="dash-profile"><div style="display:flex;align-items:center;gap:0.55rem;"><span class="avatar">${getInitials(currentUser.name)}</span><div><div style="font-size:0.78rem;font-weight:600;color:var(--ivory);">${esc(currentUser.name)}</div><div style="font-size:0.68rem;color:var(--sand);">${esc(currentUser.role)}</div></div></div><button title="Sign out" style="color:var(--sand);font-size:0.9rem;" onclick="handleResqLogout()">↪</button></div>`;
     }
     function renderSidebars() { document.getElementById('dash-sidebar-desktop').innerHTML = buildSidebarHTML(false); document.getElementById('dash-sidebar-mobile').innerHTML = buildSidebarHTML(true); }
     function toggleMobileDrawer(open) {
@@ -1109,9 +1236,36 @@
       if (page === 'brand') return renderBrand(box);
       if (page === 'team') return renderTeam(box);
       if (page === 'notifications') return renderNotifications(box);
+      if (page === 'profile') return renderProfile(box);
+      if (page === 'account') return renderAccountSettings(box);
       if (page === 'settings') return renderSettings(box);
       if (page === 'help') return renderHelp(box);
     }
+
+    function toggleProfileDropdown(e, suffix) {
+      e.stopPropagation();
+      const target = document.getElementById(`profile-dropdown-${suffix}`);
+      const other = document.getElementById(`profile-dropdown-${suffix === 'd' ? 'm' : 'd'}`);
+      if (other) other.classList.add('hidden');
+      if (target) {
+        const isOpen = target.classList.toggle('hidden') === false;
+        const btn = document.getElementById(`top-avatar-${suffix}`);
+        if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+      }
+    }
+
+    function closeProfileDropdowns() {
+      ['d', 'm'].forEach(s => {
+        const dd = document.getElementById(`profile-dropdown-${s}`);
+        const btn = document.getElementById(`top-avatar-${s}`);
+        if (dd) dd.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.profile-menu-wrap')) closeProfileDropdowns();
+    });
 
     function renderOverview(box) {
       const total = SHIPMENTS.length;
@@ -1182,6 +1336,16 @@
 
     async function updateConversationStatus(convId, status, escalationReason) {
       if (convActionBusy) return;
+      if (isDemoMode) {
+        const target = CONVERSATIONS.find(c => c.id === convId);
+        if (target) {
+          target.status = status;
+          if (escalationReason) target.escalationReason = escalationReason;
+        }
+        showToast(`Demo status updated to ${status}`);
+        navigateDash(currentDashPage);
+        return;
+      }
       convActionBusy = true;
       try {
         await apiRequest(`/conversations/${encodeURIComponent(convId)}/status`, {
@@ -1202,22 +1366,46 @@
       e.preventDefault();
       if (convActionBusy) return;
       const inp = document.getElementById('conv-reply-input');
+      const btn = e.submitter || e.target.querySelector('button[type="submit"]');
       const body = inp?.value?.trim();
-      if (!body) return;
+      if (!body) {
+        showToast('Please enter a message first.');
+        inp?.focus();
+        return;
+      }
+      if (isDemoMode) {
+        const target = CONVERSATIONS.find(c => c.id === convId);
+        if (target) {
+          if (!Array.isArray(target.messages)) target.messages = [];
+          target.messages.push({ senderType: 'OPERATOR', body });
+        }
+        inp.value = '';
+        showToast('Message sent (Demo Mode).');
+        navigateDash(currentDashPage);
+        return;
+      }
       convActionBusy = true;
+      const prevLabel = btn?.textContent;
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
       try {
         await apiRequest(`/conversations/${encodeURIComponent(convId)}/messages`, {
           method: 'POST',
           body: JSON.stringify({ body, senderType: 'OPERATOR', isInternalNote: false }),
         });
+        const target = CONVERSATIONS.find(c => c.id === convId);
+        if (target) {
+          if (!Array.isArray(target.messages)) target.messages = [];
+          target.messages.push({ senderType: 'OPERATOR', body });
+        }
         inp.value = '';
         showToast('Message sent.');
-        await loadWorkspaceFromApi();
         navigateDash(currentDashPage);
+        loadWorkspaceFromApi().catch(() => {});
       } catch (err) {
         showToast(err.message || 'Failed to send message.');
       } finally {
         convActionBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = prevLabel || 'Send'; }
       }
     }
 
@@ -1319,6 +1507,12 @@
       timelineAwbFilter = (awb || '').trim();
       if (!timelineAwbFilter) {
         TIMELINE_EVENTS = [];
+        timelineLoadError = '';
+        renderTimeline(document.getElementById('dash-content'));
+        return;
+      }
+      if (isDemoMode) {
+        TIMELINE_EVENTS = DEMO_TIMELINES[timelineAwbFilter] || [];
         timelineLoadError = '';
         renderTimeline(document.getElementById('dash-content'));
         return;
@@ -1433,8 +1627,28 @@
     function renderHelp(box) {
       box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Help & Support</h2><div class="grid-2"><div class="card"><strong>Documentation</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Onboarding, TMS webhooks, and WhatsApp Business setup guides.</p></div><div class="card"><strong>Support</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Contact your workspace administrator for account help.</p></div></div>`;
     }
-    function renderSettings(box) { box.innerHTML = `<div class="card"><h3 style="color:var(--olive);">General Settings</h3><p style="font-size:.85rem;color:var(--muted);margin-top:.4rem;">Signed in as ${esc(currentUser.name)} (${esc(currentUser.role)}).</p></div>`; }
+    function renderProfile(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">My Profile</h2><div class="card" style="max-width:600px;"><div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="${esc(currentUser.name)}" readonly /></div><div class="form-group"><label class="form-label">Role</label><input class="form-input" value="${esc(currentUser.role)}" readonly /></div><div class="form-group"><label class="form-label">Workspace Mode</label><input class="form-input" value="${isDemoMode ? 'DEMO MODE — Sample Data' : 'LIVE WORKSPACE'}" readonly /></div></div>`;
+    }
 
+    function renderAccountSettings(box) {
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Account Settings</h2><div class="card" style="max-width:600px;display:flex;flex-direction:column;gap:0.75rem;"><p style="font-size:.85rem;color:var(--muted);">Manage your authentication session and workspace access.</p><div><button class="btn btn-outline btn-sm" onclick="handleResqLogout()">Sign Out of Current Session</button></div></div>`;
+    }
+
+    function renderSettings(box) {
+      const bizEmail = isDemoMode ? DEMO_BUSINESS_INFO.email : (resqWorkspace?.contactEmail || 'Not configured');
+      const bizLoc = isDemoMode ? DEMO_BUSINESS_INFO.location : (resqWorkspace?.address || 'Not configured');
+      const bizHours = isDemoMode ? DEMO_BUSINESS_INFO.hours : (resqWorkspace?.businessHours || 'Not configured');
+      box.innerHTML = `
+        <h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">General Settings</h2>
+        <div class="card" style="max-width:640px;">
+          <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem;">Signed in as ${esc(currentUser.name)} (${esc(currentUser.role)}).</p>
+          <div class="form-group"><label class="form-label">Business Email</label><input class="form-input" value="${esc(bizEmail)}" readonly /></div>
+          <div class="form-group"><label class="form-label">Office Location</label><input class="form-input" value="${esc(bizLoc)}" readonly /></div>
+          <div class="form-group"><label class="form-label">Business Hours</label><input class="form-input" value="${esc(bizHours)}" readonly /></div>
+          ${isDemoMode ? `<div style="font-size:.75rem;color:var(--muted);margin-top:.25rem;">Showing fictional sample values for DEMO MODE.</div>` : ''}
+        </div>`;
+    }
     function handleGlobalSearch(val) { globalQuery = val; if (currentDashPage === 'shipments') renderShipments(val); }
     function changeDateRange(val) { dateRange = val; showToast(`Range updated: ${val} days`); }
     function togglePubMenu() { document.getElementById('pub-mobile-menu').classList.toggle('hidden'); }
