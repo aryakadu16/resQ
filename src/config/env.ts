@@ -28,6 +28,9 @@ const envSchema = z.object({
   DELLIVERY_TMS_TENANT_ID: z.string().optional().default(''),
   DELLIVERY_TMS_ENABLED: z.coerce.boolean().default(false),
   DELLIVERY_TMS_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
+  RESEND_API_KEY: z.string().optional().default(''),
+  INVITATION_FROM_EMAIL: z.string().optional().default(''),
+  FRONTEND_URL: z.string().url().optional().default('https://aryakadu16.github.io'),
   ENABLE_EVAL_ENDPOINTS: z.coerce.boolean().default(false),
 });
 

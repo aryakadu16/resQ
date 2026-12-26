@@ -23,6 +23,7 @@ import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { auditRouter } from './modules/audit/audit.routes';
 import { supportRouter } from './modules/support/support.routes';
+import { teamRouter } from './modules/team/invitations.routes';
 import { evalRouter } from './modules/eval/eval.routes';
 
 export function createApp() {
@@ -63,6 +64,7 @@ export function createApp() {
   api.use('/notifications', notificationsRouter);
   api.use('/audit', auditRouter);
   api.use('/support', supportRouter);
+  api.use('/team', teamRouter);
 
   if (env.ENABLE_EVAL_ENDPOINTS) {
     app.use('/api/eval', evalRouter);

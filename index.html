@@ -2004,8 +2004,13 @@ function buildSidebarHTML(isMobile) {
           if (statusEl) { statusEl.style.color = '#7E4520'; statusEl.textContent = 'Invitation saved, but email delivery was not confirmed.'; }
         }
       } catch (err) {
-        if (statusEl) { statusEl.style.color = '#8A2C20'; statusEl.textContent = `Invitation Failed: ${err.message || 'Unable to send invite.'}`; }
-        showToast('Invitation Failed.');
+        if (err.status === 503 || /not configured/i.test(err.message || '')) {
+          if (statusEl) { statusEl.style.color = '#7E4520'; statusEl.textContent = 'Email Delivery Not Configured.'; }
+          showToast('Email Delivery Not Configured.');
+        } else {
+          if (statusEl) { statusEl.style.color = '#8A2C20'; statusEl.textContent = `Invitation Failed: ${err.message || 'Unable to send invite.'}`; }
+          showToast('Invitation Failed.');
+        }
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Send Invite'; }
       }
