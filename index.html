@@ -1527,6 +1527,20 @@
         if (firstMembership) {
           resqWorkspace = firstMembership.business || { id: firstMembership.businessId, name: 'Workspace', onboardingStatus: firstMembership.business?.onboardingStatus };
         }
+        hideLoader();
+        if (!resqMemberships.length) {
+          onboardingStep = 1;
+          showView('onboarding');
+        } else if (resqWorkspace?.onboardingStatus === 'COMPLETED') {
+          await loadWorkspaceFromApi();
+          currentDashPage = 'overview';
+          showView('dashboard');
+        } else {
+          await loadWorkspaceFromApi();
+          onboardingStep = resqOnboarding?.currentStep || 1;
+          showView('onboarding');
+        }
+        return;
       } catch (err) {
         if (err?.status === 401 || err?.status === 403) {
           hasActiveSession = false;
@@ -1764,10 +1778,20 @@
       resqAuthBusy = true;
       showToast('Connecting to Google sign-in…');
       try {
-        await fetch('https://resq-backend-esy0.onrender.com/health', { mode: 'no-cors' });
-      } catch (_) {}
-      window.location.assign(`${API_BASE_URL}/auth/google`);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3000);
+        await fetch('https://resq-backend-esy0.onrender.com/health', {
+          mode: 'no-cors',
+          signal: ctrl.signal
+        }).catch(() => {});
+        clearTimeout(t);
+        window.location.assign(`${API_BASE_URL}/auth/google`);
+      } finally {
+        setTimeout(() => { resqAuthBusy = false; }, 1500);
+      }
     }
+
+    window.addEventListener('pageshow', () => { resqAuthBusy = false; });
 
     function collectOnboardingStep() {
       const val = id => document.getElementById(id)?.value?.trim() || '';
