@@ -500,3 +500,31 @@ model AuditEvent {
   @@index([businessId, createdAt])
   @@index([actionType])
 }
+model TmsIdempotencyRecord {
+  id             String   @id @default(cuid())
+  idempotencyKey String   @unique
+  awb            String
+  action         String
+  status         String   // PENDING | CONFIRMED | AMBIGUOUS | FAILED
+  responseJson   Json?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([awb, action])
+}
+
+model ShipmentTimelineEvent {
+  id          String   @id @default(cuid())
+  dedupKey    String   @unique
+  shipmentRef String
+  businessId  String?
+  eventType   String
+  actorType   String   @default("system")
+  metadata    Json
+  occurredAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([shipmentRef, occurredAt])
+  @@index([businessId, eventType])
+}
