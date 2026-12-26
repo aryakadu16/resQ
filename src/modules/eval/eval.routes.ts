@@ -141,13 +141,24 @@ evalRouter.post('/conversations/:id/messages', validate({ body: messageEvalSchem
         await writer.requestRto(session.awb, 'Customer confirmed cancellation/RTO', persistToDb);
       } else if (decision.action === 'reattempt' && decision.state.extracted.slot) {
         const targetDate = addIstDays(decision.state.extracted.dayOffset ?? 1);
-        await writer.bookReattempt(
-          session.awb,
-          targetDate,
-          decision.state.extracted.slot,
-          'Customer confirmed via eval',
-          persistToDb
-        );
+        try {
+          await writer.bookReattempt(
+            session.awb,
+            targetDate,
+            decision.state.extracted.slot,
+            'Customer confirmed via eval',
+            persistToDb
+          );
+        } catch (writeErr: any) {
+          console.error('[eval] bookReattempt failed:', writeErr?.message || writeErr);
+          return res.status(200).json({
+            messages: [
+              {
+                text: `We couldn't schedule delivery for ${targetDate} (${decision.state.extracted.slot}). Deliveries are not available on Sundays—please choose another date (e.g., Monday) and preferred slot.`,
+              },
+            ],
+          });
+        }
       } else if (decision.action === 'address_update' && decision.state.extracted.pincode) {
         const pincode = decision.state.extracted.pincode;
         const pinCheck = await client.validatePincode(pincode);
