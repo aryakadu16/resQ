@@ -916,8 +916,7 @@
       resqAuthBusy = true;
       if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
       try {
-        await apiRequest('/auth/login', { method: 'POST', skipTenant: true, body: JSON.stringify({ email, password: pass }) });
-        await routeAfterAuthentication();
+        await apiRequest('/auth/login', { method: 'POST', skipTenant: true, timeoutMs: 45000, body: JSON.stringify({ email, password: pass }) }); await routeAfterAuthentication();
         showToast('Signed in successfully.');
       } catch (err) {
         showToast(err.message || 'Sign-in failed.');
