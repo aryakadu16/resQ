@@ -6,6 +6,7 @@ import { requireAuth, requireTenant } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { buildPageMeta, paginationQuerySchema } from '../../utils/pagination';
 import { notFound } from '../../utils/errors';
+import { recordShipmentTimelineEvent } from '../../services/shipmentTimeline.service';
 
 export const ndrRouter = Router();
 ndrRouter.use(requireAuth, requireTenant);
@@ -67,7 +68,43 @@ ndrRouter.post(
           status: eligible ? NdrStatus.OPEN : NdrStatus.INELIGIBLE,
         },
       });
+
+      await recordShipmentTimelineEvent({
+        shipmentRef: shipment.awbNumber,
+        businessId: req.tenant!.businessId,
+        eventType: 'NDR_DETECTED',
+        actorType: 'system',
+        dedupDiscriminator: ndr.externalEventId || ndr.id,
+        metadata: {
+          ndrId: ndr.id,
+          reasonCategory: ndr.reasonCategory,
+          attemptNumber: ndr.attemptNumber,
+          eligible: ndr.eligible,
+          status: ndr.status,
+          source: 'ndr_route',
+        },
+      });
+
       res.status(201).json({ ndr });
     } catch (err) { next(err); }
   }
 );
+
+ndrRouter.get('/:awb/timeline', async (req, res, next) => {
+  try {
+    const awb = String(req.params.awb || '').trim();
+    if (!awb) {
+      return res.json({ data: [] });
+    }
+    const events = await prisma.shipmentTimelineEvent.findMany({
+      where: {
+        shipmentRef: awb,
+        businessId: req.tenant!.businessId,
+      },
+      orderBy: { occurredAt: 'asc' },
+    });
+    return res.json({ data: events });
+  } catch (err) {
+    return next(err);
+  }
+});

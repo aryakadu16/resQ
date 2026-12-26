@@ -640,6 +640,18 @@
     let NDR_RECORDS = [];
     let shipmentsLoadError = '';
     let ndrLoadError = '';
+    let CONVERSATIONS = [];
+    let conversationsLoadError = '';
+    let selectedConvId = null;
+    let ndrStatusFilter = '';
+    let ndrReasonFilter = '';
+    let convActionBusy = false;
+    let ANALYTICS_SUMMARY = null;
+    let analyticsLoadError = '';
+    let timelineAwbFilter = '';
+    let TIMELINE_EVENTS = [];
+    let timelineLoadError = '';
+    let timelineLoading = false;
     let currentUser = { name: 'RESQ User', role: 'Operator' };
 
     const NAV_GROUPS = [
@@ -771,11 +783,13 @@
     async function loadWorkspaceFromApi() {
       const businessId = getBusinessId();
       if (!businessId) return;
-      const [currentRes, onboardingRes, shipmentsRes, ndrRes] = await Promise.allSettled([
+      const [currentRes, onboardingRes, shipmentsRes, ndrRes, convRes, analyticsRes] = await Promise.allSettled([
         apiRequest('/businesses/current'),
         apiRequest('/onboarding'),
         apiRequest('/shipments?limit=50'),
-        apiRequest('/ndr?limit=50')
+        apiRequest('/ndr?limit=50'),
+        apiRequest('/conversations'),
+        apiRequest('/analytics/summary')
       ]);
 
       if (currentRes.status === 'fulfilled' && currentRes.value?.business) {
@@ -808,6 +822,12 @@
         NDR_RECORDS = ndrRes.value.data;
       } else if (ndrRes.status === 'rejected') {
         ndrLoadError = ndrRes.reason?.message || 'Failed to load NDR records.';
+      }
+      if (analyticsRes.status === 'fulfilled' && analyticsRes.value?.counts) {
+        analyticsLoadError = '';
+        ANALYTICS_SUMMARY = analyticsRes.value;
+      } else if (analyticsRes.status === 'rejected') {
+        analyticsLoadError = analyticsRes.reason?.message || 'Failed to load analytics summary.';
       }
       syncWorkspaceHeader();
     }
@@ -964,6 +984,8 @@
       resqMemberships = [];
       SHIPMENTS = [];
       NDR_RECORDS = [];
+      CONVERSATIONS = [];
+      selectedConvId = null;
       currentUser = { name: 'RESQ User', role: 'Operator' };
       toggleMobileDrawer(false);
       showView('public');
@@ -987,6 +1009,8 @@
       isDemoMode = false;
       SHIPMENTS = [];
       NDR_RECORDS = [];
+      CONVERSATIONS = [];
+      selectedConvId = null;
       showView('public');
       showToast('Exited Sample Demo.');
     }
@@ -1118,30 +1142,264 @@
         box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load NDR records</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(ndrLoadError)}</p><button class="btn btn-primary btn-sm" onclick="loadWorkspaceFromApi().then(()=>renderNDR(box))">Retry</button></div>`;
         return;
       }
-      if (!NDR_RECORDS.length) {
-        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No NDR events yet</h3><p style="color:var(--muted);font-size:.86rem;margin-top:.35rem;">Failed delivery reports from connected couriers/TMS providers will appear here.</p></div>`;
-        return;
+      const q = (globalQuery || '').toLowerCase();
+      const filtered = NDR_RECORDS.filter(n => {
+        if (ndrStatusFilter && n.status !== ndrStatusFilter) return false;
+        if (ndrReasonFilter && n.reasonCategory !== ndrReasonFilter) return false;
+        if (q) {
+          const hay = [n.id, n.shipment?.awbNumber, n.shipment?.courier, n.rawReason, n.reasonCategory].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const statuses = Array.from(new Set(NDR_RECORDS.map(n => n.status).filter(Boolean)));
+      const reasons = Array.from(new Set(NDR_RECORDS.map(n => n.reasonCategory).filter(Boolean)));
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <h2 style="font-size:1.25rem;color:var(--olive);">NDR Management</h2>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <select class="form-select" style="width:auto;" onchange="ndrStatusFilter=this.value;renderNDR(document.getElementById('dash-content'))">
+              <option value="">All Statuses</option>
+              ${statuses.map(s => `<option value="${esc(s)}" ${ndrStatusFilter===s?'selected':''}>${esc(s)}</option>`).join('')}
+            </select>
+            <select class="form-select" style="width:auto;" onchange="ndrReasonFilter=this.value;renderNDR(document.getElementById('dash-content'))">
+              <option value="">All Reasons</option>
+              ${reasons.map(r => `<option value="${esc(r)}" ${ndrReasonFilter===r?'selected':''}>${esc(r)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        ${!filtered.length
+          ? `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">No matching NDR events</h3><p style="color:var(--muted);font-size:.86rem;margin-top:.35rem;">Adjust your filters or wait for new NDR events.</p></div>`
+          : `<div class="card table-wrap"><table><thead><tr><th>AWB</th><th>Courier</th><th>Reason</th><th>Attempt</th><th>Status</th><th>Action</th></tr></thead><tbody>${filtered.map(n=>`<tr><td><strong>${esc(n.shipment?.awbNumber || '—')}</strong></td><td>${esc(n.shipment?.courier || '—')}</td><td>${esc(n.reasonCategory || n.rawReason || '—')}</td><td>${esc(n.attemptNumber ?? '—')}</td><td><span class="badge badge-neutral">${esc(n.status)}</span></td><td><button class="btn btn-soft btn-sm" onclick="openConversationForAwb('${esc(n.shipment?.awbNumber || '')}')">Open Chat</button></td></tr>`).join('')}</tbody></table></div>`
+        }`;
+    }
+
+    function openConversationForAwb(awb) {
+      const match = CONVERSATIONS.find(c => c.shipment?.awbNumber === awb);
+      if (match) selectedConvId = match.id;
+      navigateDash('conversations');
+    }
+
+    async function updateConversationStatus(convId, status, escalationReason) {
+      if (convActionBusy) return;
+      convActionBusy = true;
+      try {
+        await apiRequest(`/conversations/${encodeURIComponent(convId)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status, ...(escalationReason ? { escalationReason } : {}) }),
+        });
+        showToast(`Status updated to ${status}`);
+        await loadWorkspaceFromApi();
+        navigateDash(currentDashPage);
+      } catch (err) {
+        showToast(err.message || 'Failed to update conversation status.');
+      } finally {
+        convActionBusy = false;
       }
-      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">NDR Management</h2><div class="card table-wrap"><table><thead><tr><th>ID</th><th>AWB</th><th>Courier / Vendor</th><th>Reason</th><th>Attempt</th><th>Status</th><th>Action</th></tr></thead><tbody>${NDR_RECORDS.map(n=>`<tr><td>${esc(n.id)}</td><td>${esc(n.shipment?.awbNumber || '—')}</td><td>${esc(n.shipment?.courier || '—')}</td><td>${esc(n.rawReason || n.reasonCategory || '—')}</td><td>${esc(n.attemptNumber ?? '—')}</td><td><span class="badge badge-neutral">${esc(n.status)}</span></td><td><button class="btn btn-soft btn-sm" onclick="navigateDash('conversations')">Open Chat</button></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    async function sendOperatorMessage(e, convId) {
+      e.preventDefault();
+      if (convActionBusy) return;
+      const inp = document.getElementById('conv-reply-input');
+      const body = inp?.value?.trim();
+      if (!body) return;
+      convActionBusy = true;
+      try {
+        await apiRequest(`/conversations/${encodeURIComponent(convId)}/messages`, {
+          method: 'POST',
+          body: JSON.stringify({ body, senderType: 'OPERATOR', isInternalNote: false }),
+        });
+        inp.value = '';
+        showToast('Message sent.');
+        await loadWorkspaceFromApi();
+        navigateDash(currentDashPage);
+      } catch (err) {
+        showToast(err.message || 'Failed to send message.');
+      } finally {
+        convActionBusy = false;
+      }
     }
 
     function renderConversations(box) {
-      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No conversations yet</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Customer recovery threads will appear here once NDR outreach is active.</p></div>`;
+      if (conversationsLoadError) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load conversations</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(conversationsLoadError)}</p><button class="btn btn-primary btn-sm" onclick="loadWorkspaceFromApi().then(()=>renderConversations(box))">Retry</button></div>`;
+        return;
+      }
+      if (!CONVERSATIONS.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No conversations yet</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Customer recovery threads will appear here once NDR outreach is active.</p></div>`;
+        return;
+      }
+      const active = CONVERSATIONS.find(c => c.id === selectedConvId) || CONVERSATIONS[0];
+      selectedConvId = active.id;
+
+      box.innerHTML = `
+        <div class="grid-2" style="align-items:start;grid-template-columns:minmax(240px,1fr) 2fr;">
+          <div class="card" style="padding:0.75rem;display:flex;flex-direction:column;gap:0.45rem;max-height:70vh;overflow-y:auto;">
+            ${CONVERSATIONS.map(c => `
+              <button class="btn btn-soft" style="justify-content:space-between;text-align:left;width:100%;padding:0.65rem;border-color:${c.id===active.id?'var(--olive)':'var(--border)'};" onclick="selectedConvId='${esc(c.id)}';renderConversations(document.getElementById('dash-content'))">
+                <div style="min-width:0;">
+                  <div style="font-weight:600;color:var(--olive);font-size:.84rem;">${esc(c.shipment?.awbNumber || 'Unknown AWB')}</div>
+                  <div style="font-size:.74rem;color:var(--muted);">${esc(c.customer?.fullName || 'Customer')}</div>
+                </div>
+                <span class="badge ${c.status==='HUMAN_TAKEOVER'?'badge-warn':(c.status==='RESOLVED'?'badge-ok':'badge-neutral')}">${esc(c.status)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:0.85rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;border-bottom:1px solid var(--border);padding-bottom:0.65rem;">
+              <div>
+                <strong style="color:var(--olive);">${esc(active.shipment?.awbNumber || 'AWB')}</strong>
+                <div style="font-size:.78rem;color:var(--muted);">${esc(active.customer?.fullName || 'Customer')} • ${esc(active.shipment?.courier || '—')}</div>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn btn-soft btn-sm" onclick="updateConversationStatus('${esc(active.id)}','HUMAN_TAKEOVER','manual_takeover')">Takeover</button>
+                <button class="btn btn-soft btn-sm" onclick="updateConversationStatus('${esc(active.id)}','RESOLVED')">Resolve</button>
+                <button class="btn btn-soft btn-sm" onclick="updateConversationStatus('${esc(active.id)}','CLOSED')">Close</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;min-height:140px;max-height:320px;overflow-y:auto;">
+              ${(active.messages || []).length
+                ? active.messages.map(m => `<div class="assist-msg ${m.senderType==='CUSTOMER'?'user':'bot'}" style="max-width:85%;"><strong>${esc(m.senderType)}</strong><div>${esc(m.body)}</div></div>`).join('')
+                : `<div style="font-size:.82rem;color:var(--muted);">No messages yet.</div>`
+              }
+            </div>
+            <form style="display:flex;gap:0.5rem;" onsubmit="sendOperatorMessage(event,'${esc(active.id)}')">
+              <input id="conv-reply-input" class="form-input" maxlength="2000" placeholder="Reply as operator..." />
+              <button type="submit" class="btn btn-primary btn-sm">Send</button>
+            </form>
+          </div>
+        </div>`;
     }
 
     function renderTakeover(box) {
-      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No cases require takeover</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Disputed, refused, or low-confidence cases escalated to your team will appear here.</p></div>`;
+      const escalated = CONVERSATIONS.filter(c => c.status === 'HUMAN_TAKEOVER');
+      if (!escalated.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No cases require takeover</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Disputed, refused, or low-confidence cases escalated to your team will appear here.</p></div>`;
+        return;
+      }
+      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Human Takeover Queue</h2><div class="card table-wrap"><table><thead><tr><th>AWB</th><th>Customer</th><th>Reason</th><th>Action</th></tr></thead><tbody>${escalated.map(c=>`<tr><td><strong>${esc(c.shipment?.awbNumber || '—')}</strong></td><td>${esc(c.customer?.fullName || 'Customer')}</td><td>${esc(c.escalationReason || 'Escalated')}</td><td><button class="btn btn-soft btn-sm" onclick="selectedConvId='${esc(c.id)}';navigateDash('conversations')">Open</button></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    const TIMELINE_LABELS = {
+      NDR_DETECTED: 'NDR Detected',
+      CONVERSATION_STARTED: 'Conversation Started',
+      CUSTOMER_CONTACTED: 'Customer Contacted',
+      REATTEMPT_REQUESTED: 'Reattempt Requested',
+      REATTEMPT_CONFIRMED: 'Reattempt Confirmed',
+      ADDRESS_CORRECTION_REQUESTED: 'Address Correction Requested',
+      ADDRESS_CORRECTION_CONFIRMED: 'Address Correction Confirmed',
+      PREPAID_CONVERSION: 'Prepaid Conversion',
+      RTO_INITIATED: 'RTO Initiated',
+      CUSTOMER_OPTED_OUT: 'Customer Opted Out',
+      HUMAN_TAKEOVER: 'Human Takeover',
+      TMS_WRITEBACK_FAILED: 'TMS Writeback Failed',
+      TMS_WRITEBACK_AMBIGUOUS: 'TMS Outcome Ambiguous',
+      CONVERSATION_RESOLVED: 'Conversation Resolved',
+      CONVERSATION_CLOSED: 'Conversation Closed',
+    };
+
+    function formatIst(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }) + ' IST';
+      } catch {
+        return String(iso);
+      }
+    }
+
+    async function loadTimelineForAwb(awb) {
+      timelineAwbFilter = (awb || '').trim();
+      if (!timelineAwbFilter) {
+        TIMELINE_EVENTS = [];
+        timelineLoadError = '';
+        renderTimeline(document.getElementById('dash-content'));
+        return;
+      }
+      timelineLoading = true;
+      timelineLoadError = '';
+      renderTimeline(document.getElementById('dash-content'));
+      try {
+        const res = await apiRequest(`/ndr/${encodeURIComponent(timelineAwbFilter)}/timeline`);
+        TIMELINE_EVENTS = Array.isArray(res?.data) ? res.data : [];
+      } catch (err) {
+        timelineLoadError = err.message || 'Failed to load shipment timeline.';
+        TIMELINE_EVENTS = [];
+      } finally {
+        timelineLoading = false;
+        renderTimeline(document.getElementById('dash-content'));
+      }
     }
 
     function renderTimeline(box) {
-      box.innerHTML = `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h2 style="color:var(--olive);font-family:var(--serif);font-size:1.6rem;">No recovery activity yet</h2><p style="color:var(--muted);font-size:.88rem;margin-top:.35rem;">Chronological shipment and recovery events will appear here as they happen.</p></div>`;
+      const awbOptions = Array.from(new Set(
+        NDR_RECORDS.map(n => n.shipment?.awbNumber).concat(SHIPMENTS.map(s => s.awb)).filter(Boolean)
+      ));
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <h2 style="font-size:1.25rem;color:var(--olive);">Recovery Timeline</h2>
+          <form style="display:flex;gap:0.5rem;flex-wrap:wrap;" onsubmit="event.preventDefault();loadTimelineForAwb(document.getElementById('timeline-awb-input').value)">
+            <input id="timeline-awb-input" class="form-input" style="width:220px;" list="timeline-awb-list" placeholder="Enter or pick AWB..." value="${esc(timelineAwbFilter)}" />
+            <datalist id="timeline-awb-list">${awbOptions.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist>
+            <button type="submit" class="btn btn-primary btn-sm">Load Timeline</button>
+          </form>
+        </div>
+        ${timelineLoading
+          ? `<div class="card" style="text-align:center;padding:2rem;color:var(--muted);">Loading timeline events...</div>`
+          : timelineLoadError
+            ? `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load timeline</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(timelineLoadError)}</p></div>`
+            : !timelineAwbFilter
+              ? `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h3 style="color:var(--olive);font-family:var(--serif);font-size:1.5rem;">Select a shipment AWB</h3><p style="color:var(--muted);font-size:.86rem;margin-top:.35rem;">Enter or choose an AWB above to view its persistent chronological recovery events in IST.</p></div>`
+              : !TIMELINE_EVENTS.length
+                ? `<div class="card" style="text-align:center;padding:2.5rem 1rem;"><h3 style="color:var(--olive);">No events recorded for ${esc(timelineAwbFilter)}</h3><p style="color:var(--muted);font-size:.86rem;margin-top:.35rem;">Events will appear here as NDR, conversation, and TMS actions occur.</p></div>`
+                : `<div class="card" style="display:flex;flex-direction:column;gap:0.75rem;">${TIMELINE_EVENTS.map(ev => `
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding-bottom:0.7rem;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+                      <div>
+                        <strong style="color:var(--olive);font-size:0.9rem;">${esc(TIMELINE_LABELS[ev.eventType] || ev.eventType)}</strong>
+                        <div style="font-size:0.76rem;color:var(--muted);">Actor: ${esc(ev.actorType || 'system')}</div>
+                      </div>
+                      <div style="font-size:0.78rem;color:var(--muted);white-space:nowrap;">${esc(formatIst(ev.occurredAt))}</div>
+                    </div>`).join('')}</div>`
+        }`;
     }
 
     function renderAnalytics(box) {
-      const total = SHIPMENTS.length;
-      const ndrCount = NDR_RECORDS.length;
-      const delivered = SHIPMENTS.filter(x => ['DELIVERED','RECOVERED'].includes(String(x.status).toUpperCase())).length;
-      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Analytics & Reports</h2><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Total Shipments</div><div class="kpi-val">${total}</div></div><div class="kpi-card"><div class="kpi-label">NDR Events</div><div class="kpi-val">${ndrCount}</div></div><div class="kpi-card"><div class="kpi-label">Delivered / Recovered</div><div class="kpi-val">${delivered}</div></div><div class="kpi-card"><div class="kpi-label">Open Cases</div><div class="kpi-val">${Math.max(0, total - delivered)}</div></div></div>`;
+      if (analyticsLoadError) {
+        box.innerHTML = `<div class="card" style="text-align:center;padding:2rem;"><h3 style="color:var(--olive);">Could not load analytics</h3><p style="color:var(--muted);font-size:.86rem;margin:.4rem 0 1rem;">${esc(analyticsLoadError)}</p><button class="btn btn-primary btn-sm" onclick="loadWorkspaceFromApi().then(()=>renderAnalytics(box))">Retry</button></div>`;
+        return;
+      }
+      const c = ANALYTICS_SUMMARY?.counts || {};
+      const r = ANALYTICS_SUMMARY?.rates || {};
+      const t = ANALYTICS_SUMMARY?.timing || {};
+      const cards = [
+        ['Total NDR Shipments', c.totalNdr ?? '—', 'Stored NDR records'],
+        ['Customers Contacted', c.totalConversations ?? '—', r.contactRate != null ? `${r.contactRate}% of eligible NDR` : 'No eligible baseline yet'],
+        ['Resolved Conversations', c.resolvedConversations ?? '—', `${c.resolvedNdr ?? 0} resolved NDRs`],
+        ['Rescued Shipments', c.rescuedShipments ?? '—', 'RECOVERED or DELIVERED'],
+        ['Rescue Percentage', r.rescueRate != null ? `${r.rescueRate}%` : '—', 'Rescued ÷ total NDR'],
+        ['Avg Time to Resolution', t.avgResolutionTimeHours != null ? `${t.avgResolutionTimeHours}h` : '—', t.medianResolutionTimeHours != null ? `Median: ${t.medianResolutionTimeHours}h` : 'No resolved NDRs yet'],
+        ['Cost per Rescued Shipment', ANALYTICS_SUMMARY?.costPerRescuedShipment != null ? `₹${ANALYTICS_SUMMARY.costPerRescuedShipment}` : 'Not configured', 'Requires live cost data'],
+      ];
+      box.innerHTML = `
+        <h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Analytics & Reports</h2>
+        <div class="kpi-grid">${cards.map(([label, val, meta]) => `
+          <div class="kpi-card">
+            <div class="kpi-label">${esc(label)}</div>
+            <div class="kpi-val">${esc(val)}</div>
+            <div class="kpi-meta">${esc(meta)}</div>
+          </div>`).join('')}
+        </div>
+        <div class="card" style="font-size:0.8rem;color:var(--muted);">
+          ${esc(ANALYTICS_SUMMARY?.note || 'Derived strictly from stored operational records; null indicates no eligible baseline records yet.')}
+        </div>`;
     }
 
     function renderIntegrations(box) {
