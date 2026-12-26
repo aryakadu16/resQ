@@ -12,6 +12,7 @@ import {
   SupportedLanguage,
 } from '../../services/conversationAgent.service';
 import { notFound } from '../../utils/errors';
+import { recordShipmentTimelineEvent } from '../../services/shipmentTimeline.service';
 
 export const evalRouter = Router();
 
@@ -19,6 +20,7 @@ interface EvalSession {
   id: string;
   awb: string;
   tmsApiKey: string;
+  ndrCity?: string;
   state: AgentState;
 }
 
@@ -44,12 +46,29 @@ evalRouter.post('/conversations', validate({ body: startEvalSchema }), async (re
     const reasonCode = ndr?.reason_code || 'CUSTOMER_NOT_REACHABLE';
     const rawLang = ndr?.customer?.preferred_language || 'en';
     const language: SupportedLanguage = (['en', 'hinglish', 'hi', 'ta'].includes(rawLang) ? rawLang : 'en') as SupportedLanguage;
+    const ndrCity = typeof ndr?.address?.city === 'string' && ndr.address.city.trim() ? ndr.address.city.trim() : undefined;
 
     const id = `eval_${crypto.randomUUID()}`;
     const state = createInitialAgentState(awb, reasonCode, language);
-    evalSessions.set(id, { id, awb, tmsApiKey: tms_api_key, state });
+    evalSessions.set(id, { id, awb, tmsApiKey: tms_api_key, ndrCity, state });
 
     const opening = generateOpeningMessage(reasonCode, language, awb);
+
+    await recordShipmentTimelineEvent({
+      shipmentRef: awb,
+      eventType: 'CONVERSATION_STARTED',
+      actorType: 'agent',
+      dedupDiscriminator: id,
+      metadata: { reasonCode, language, source: 'eval' },
+    });
+    await recordShipmentTimelineEvent({
+      shipmentRef: awb,
+      eventType: 'CUSTOMER_CONTACTED',
+      actorType: 'agent',
+      dedupDiscriminator: `${id}:opening`,
+      metadata: { channel: 'eval', language },
+    });
+
     return res.status(200).json({ conversation_id: id, messages: [{ text: opening }] });
   } catch (err) {
     return next(err);
@@ -68,29 +87,96 @@ evalRouter.post('/conversations/:id/messages', validate({ body: messageEvalSchem
     const decision = processCustomerTurn(session.state, req.body.text);
     session.state = decision.state;
 
+    if (decision.action === 'reattempt') {
+      await recordShipmentTimelineEvent({
+        shipmentRef: session.awb,
+        eventType: 'REATTEMPT_REQUESTED',
+        actorType: 'customer',
+        dedupDiscriminator: `${conversationId}:reattempt:${decision.state.extracted.dayOffset ?? 1}:${decision.state.extracted.slot ?? 'pending'}`,
+        metadata: { source: 'eval', slot: decision.state.extracted.slot ?? null },
+      });
+    } else if (decision.action === 'address_update') {
+      await recordShipmentTimelineEvent({
+        shipmentRef: session.awb,
+        eventType: 'ADDRESS_CORRECTION_REQUESTED',
+        actorType: 'customer',
+        dedupDiscriminator: `${conversationId}:address:${decision.state.extracted.pincode ?? 'pending'}`,
+        metadata: { source: 'eval', hasPincode: Boolean(decision.state.extracted.pincode) },
+      });
+    } else if (decision.action === 'close_politely') {
+      await recordShipmentTimelineEvent({
+        shipmentRef: session.awb,
+        eventType: 'HUMAN_TAKEOVER',
+        actorType: 'agent',
+        dedupDiscriminator: `${conversationId}:takeover`,
+        metadata: { source: 'eval', reason: 'close_politely' },
+      });
+      await recordShipmentTimelineEvent({
+        shipmentRef: session.awb,
+        eventType: 'CONVERSATION_CLOSED',
+        actorType: 'agent',
+        dedupDiscriminator: `${conversationId}:closed`,
+        metadata: { source: 'eval', reason: 'close_politely' },
+      });
+    } else if (decision.action === 'opt_out') {
+      await recordShipmentTimelineEvent({
+        shipmentRef: session.awb,
+        eventType: 'CUSTOMER_OPTED_OUT',
+        actorType: 'customer',
+        dedupDiscriminator: `${conversationId}:opt_out`,
+        metadata: { source: 'eval' },
+      });
+    }
+
     if (decision.shouldWriteTms) {
       const client = new DelliveryTmsClient({ apiKey: session.tmsApiKey });
       const writer = new SafeTmsWriteService(client);
+      const persistToDb = true;
+
       if (decision.action === 'opt_out') {
-        await writer.optOut(session.awb, false);
+        await writer.optOut(session.awb, persistToDb);
       } else if (decision.action === 'prepaid') {
-        await writer.convertToPrepaid(session.awb, false);
+        await writer.convertToPrepaid(session.awb, persistToDb);
       } else if (decision.action === 'rto') {
-        await writer.requestRto(session.awb, 'Customer confirmed cancellation/RTO', false);
+        await writer.requestRto(session.awb, 'Customer confirmed cancellation/RTO', persistToDb);
       } else if (decision.action === 'reattempt' && decision.state.extracted.slot) {
         const targetDate = addIstDays(decision.state.extracted.dayOffset ?? 1);
-        await writer.bookReattempt(session.awb, targetDate, decision.state.extracted.slot, 'Customer confirmed via eval', false);
-      } else if (decision.action === 'address_update' && decision.state.extracted.pincode) {
-        await writer.updateAddress(
+        await writer.bookReattempt(
           session.awb,
-          {
-            line1: decision.state.extracted.line1 || 'Updated Address',
-            landmark: decision.state.extracted.landmark || 'Landmark',
-            city: 'Unknown',
-            pincode: decision.state.extracted.pincode,
-          },
-          false
+          targetDate,
+          decision.state.extracted.slot,
+          'Customer confirmed via eval',
+          persistToDb
         );
+      } else if (decision.action === 'address_update' && decision.state.extracted.pincode) {
+        const pincode = decision.state.extracted.pincode;
+        const pinCheck = await client.validatePincode(pincode);
+        const resolvedCity = (pinCheck.city || session.ndrCity || '').trim();
+
+        if (!pinCheck.serviceable || !resolvedCity) {
+          await recordShipmentTimelineEvent({
+            shipmentRef: session.awb,
+            eventType: 'TMS_WRITEBACK_FAILED',
+            actorType: 'system',
+            dedupDiscriminator: `${conversationId}:address_invalid:${pincode}`,
+            metadata: {
+              source: 'eval',
+              reason: !pinCheck.serviceable ? 'PINCODE_NOT_SERVICEABLE' : 'CITY_MISSING',
+              pincode,
+            },
+          });
+        } else {
+          await writer.updateAddress(
+            session.awb,
+            {
+              line1: decision.state.extracted.line1 || 'Updated Address',
+              landmark: decision.state.extracted.landmark || 'Landmark',
+              city: resolvedCity,
+              pincode,
+            },
+            persistToDb
+          );
+        }
       }
     }
 
