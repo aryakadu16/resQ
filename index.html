@@ -128,13 +128,13 @@
     .onboard-pill.active { background: var(--terracotta); color: #fff; border-color: var(--terracotta); }
     .onboard-pill.done { background: var(--olive); color: var(--ivory); border-color: var(--olive); }
 
-    #view-dashboard { display: flex; align-items: flex-start; background: var(--ivory); }
-    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1rem 0.9rem; overflow-y: auto; }
-    .dash-nav { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; margin-top: 0.9rem; margin-bottom: 0.75rem; }
-    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; color: var(--sand); text-transform: uppercase; padding: 0 0.6rem; margin-bottom: 0.28rem; }
-    .nav-group-items { display: flex; flex-direction: column; gap: 4px; }
-    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.42rem 0.6rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }.nav-item:hover { background: var(--olive-soft); color: #fff; }
-    .nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
+    #view-dashboard { display: flex; align-items: stretch; background: var(--ivory); height: 100vh; overflow: hidden; }.dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1rem 0.9rem; overflow-y: auto; }
+    .dash-sidebar { width: 256px; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; background: var(--olive); color: var(--ivory); display: flex; flex-direction: column; padding: 1.15rem 0.95rem 0.9rem; overflow-y: auto; }
+    .dash-nav { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1rem; margin-top: 1rem; margin-bottom: 0.85rem; }
+    .nav-group-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; color: var(--sand); text-transform: uppercase; padding: 0 0.65rem; margin-bottom: 0.35rem; }
+    .nav-group-items { display: flex; flex-direction: column; gap: 5px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 0.65rem; padding: 0.46rem 0.65rem; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: rgba(244, 235, 221, 0.9); text-align: left; transition: background 0.15s, color 0.15s; }
+    .nav-item:hover { background: var(--olive-soft); color: #fff; }.nav-item.active { background: var(--terracotta); color: #fff; font-weight: 600; }
     .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
     .dash-profile { border-top: 1px solid rgba(216, 191, 160, 0.22); padding-top: 0.65rem; margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .avatar { width: 34px; height: 34px; border-radius: 999px; background: var(--sand); color: var(--olive); font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(38, 59, 54, 0.15); }
@@ -150,8 +150,9 @@
     .mobile-drawer.open { transform: translateX(0); }
     .mobile-drawer .nav-item { font-size: 0.88rem; padding: 0.52rem 0.65rem; }
 
-    .dash-main { flex: 1; min-width: 0; margin-left: 256px; padding: 1.15rem 1.5rem 2.25rem; }
-
+    .dash-main { flex: 1; min-width: 0; margin-left: 256px; padding: 1.1rem 1.5rem 1.25rem; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .dash-header { flex-shrink: 0; }
+    #dash-content { flex: 1; min-height: 0; overflow-y: auto; padding-right: 0.25rem; padding-bottom: 1.25rem; }
     .mobile-persistent-bar { display: none; position: sticky; top: 0; z-index: 50; background: rgba(244, 235, 221, 0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand); padding: 0.65rem 0.9rem; align-items: center; gap: 0.65rem; }
     .m-search-pill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; background: var(--ivory-pure); border: 1px solid var(--sand); border-radius: 999px; padding: 0.44rem 0.85rem; margin: 0 0.2rem; }
     .m-search-pill svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
@@ -201,9 +202,10 @@
 
     @media (max-width: 1024px) {
       .dash-sidebar { display: none; }
-      #view-dashboard { flex-direction: column; }
+     #view-dashboard { flex-direction: column; height: auto; overflow: visible; }
       .mobile-persistent-bar { display: flex; width: 100%; }
-      .dash-main { width: 100%; margin-left: 0; padding: 0.9rem 1rem 2.25rem; }
+      .dash-main { width: 100%; margin-left: 0; padding: 0.9rem 1rem 2.25rem; height: auto; overflow: visible; display: block; }
+      #dash-content { overflow-y: visible; padding-right: 0; }
       .dash-header-desktop { display: none; }
       .dash-mobile-sub { display: flex; }
       .pub-hero { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; }
@@ -1142,6 +1144,9 @@
     }
 
     function beginGoogleOAuth() {
+      if (resqAuthBusy) return;
+      resqAuthBusy = true;
+      showToast('Redirecting to Google sign-in…');
       window.location.assign(`${API_BASE_URL}/auth/google`);
     }
 
@@ -1612,10 +1617,82 @@
       box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Brand Configuration</h2><div class="card" style="max-width:640px;"><div class="form-group"><label class="form-label">Merchant Display Name</label><input class="form-input" value="${esc(name)}" /></div><div class="form-group"><label class="form-label">Signature Sign-off</label><input class="form-input" value="Team ${esc(name)}" /></div><button class="btn btn-primary btn-sm" onclick="showToast('Brand settings saved.')">Save Brand Settings</button></div>`;
     }
 
-    function openInviteModal() {
-      openModal(`<h3 style="color:var(--olive);margin-bottom:.4rem;">Invite Team Member</h3><div class="form-group"><label class="form-label">Work Email</label><input id="inv-email" type="email" class="form-input" placeholder="teammate@company.com" /></div><div class="form-group"><label class="form-label">Role</label><select id="inv-role" class="form-select"><option>Operator</option><option>Manager</option><option>Administrator</option></select></div><div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;"><button class="btn btn-soft btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="closeModal();showToast('Invitation queued.')">Send Invite</button></div>`);
+    const ROLE_DESCRIPTIONS = {
+      Operator: 'Day-to-day execution: view shipments, NDR records, conversations, and reply/escalate assigned cases.',
+      Manager: 'Operations oversight: everything Operator can do, plus manage escalations, review timelines, and monitor analytics.',
+      Administrator: 'Full workspace access: manage team members, integrations, AI/brand settings, and business configuration.'
+    };
+
+    function updateInviteRoleDesc() {
+      const role = document.getElementById('inv-role')?.value || 'Operator';
+      const el = document.getElementById('inv-role-desc');
+      if (el) el.textContent = ROLE_DESCRIPTIONS[role] || '';
     }
 
+    function openInviteModal() {
+      openModal(`
+        <h3 style="color:var(--olive);margin-bottom:.4rem;">Invite Team Member</h3>
+        <div class="form-group">
+          <label class="form-label">Work Email</label>
+          <input id="inv-email" type="email" class="form-input" placeholder="teammate@company.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select id="inv-role" class="form-select" onchange="updateInviteRoleDesc()">
+            <option value="Operator">Operator</option>
+            <option value="Manager">Manager</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+          <div id="inv-role-desc" style="font-size:0.78rem;color:var(--muted);margin-top:0.35rem;line-height:1.4;">${ROLE_DESCRIPTIONS.Operator}</div>
+        </div>
+        <div id="inv-status" style="font-size:0.8rem;margin-top:0.5rem;min-height:1.1rem;"></div>
+        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="closeModal()">Cancel</button>
+          <button type="button" id="inv-submit-btn" class="btn btn-primary btn-sm" onclick="submitTeamInvite()">Send Invite</button>
+        </div>
+      `);
+    }
+
+    async function submitTeamInvite() {
+      const email = document.getElementById('inv-email')?.value?.trim() || '';
+      const role = document.getElementById('inv-role')?.value || 'Operator';
+      const statusEl = document.getElementById('inv-status');
+      const btn = document.getElementById('inv-submit-btn');
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (statusEl) { statusEl.style.color = '#8A2C20'; statusEl.textContent = 'Enter a valid work email.'; }
+        return;
+      }
+
+      if (isDemoMode) {
+        if (statusEl) { statusEl.style.color = 'var(--muted)'; statusEl.textContent = 'Demo Mode: real email invitations are disabled.'; }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+      if (statusEl) { statusEl.style.color = 'var(--muted)'; statusEl.textContent = 'Sending invitation…'; }
+
+      try {
+        const res = await apiRequest('/team/invitations', {
+          method: 'POST',
+          body: JSON.stringify({ email, role }),
+        });
+        if (res?.deliveryStatus === 'sent' || res?.emailSent === true) {
+          if (statusEl) { statusEl.style.color = '#1E4D3A'; statusEl.textContent = 'Invitation Sent.'; }
+          showToast('Invitation Sent.');
+        } else if (res?.deliveryStatus === 'queued' || res?.deliveryStatus === 'pending') {
+          if (statusEl) { statusEl.style.color = '#7E4520'; statusEl.textContent = 'Invitation Pending (queued for delivery).'; }
+          showToast('Invitation Pending.');
+        } else {
+          if (statusEl) { statusEl.style.color = '#7E4520'; statusEl.textContent = 'Invitation saved, but email delivery was not confirmed.'; }
+        }
+      } catch (err) {
+        if (statusEl) { statusEl.style.color = '#8A2C20'; statusEl.textContent = `Invitation Failed: ${err.message || 'Unable to send invite.'}`; }
+        showToast('Invitation Failed.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Invite'; }
+      }
+    }
     function renderTeam(box) {
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;"><h2 style="font-size:1.25rem;color:var(--olive);">Team & Access</h2><button class="btn btn-primary btn-sm" onclick="openInviteModal()">+ Invite Member</button></div><div class="card table-wrap"><table><thead><tr><th>Member</th><th>Account</th><th>Role</th><th>Status</th></tr></thead><tbody><tr><td>${esc(currentUser.name)}</td><td>Signed-in account</td><td>${esc(currentUser.role)}</td><td><span class="badge badge-ok">Active</span></td></tr></tbody></table></div>`;
     }
