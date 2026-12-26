@@ -26,6 +26,7 @@ import { supportRouter } from './modules/support/support.routes';
 import { teamRouter } from './modules/team/invitations.routes';
 import { assistantRouter } from './modules/assistant/assistant.routes';
 import { evalRouter } from './modules/eval/eval.routes';
+import { whatsappWebhookRouter } from './modules/webhooks/whatsapp.routes';
 
 export function createApp() {
   const app = express();
@@ -41,7 +42,17 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        const url = (req as express.Request).originalUrl || '';
+        if (url.startsWith(`${env.API_PREFIX}/webhooks/whatsapp`)) {
+          (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+        }
+      },
+    })
+  );
   app.use(cookieParser());
   app.use(pinoHttp({ logger }));
   app.use(apiLimiter);
@@ -51,6 +62,7 @@ export function createApp() {
     res.json({ status: 'ok', service: 'resq-backend', version: '1.0.0', timestamp: new Date().toISOString() });
   });
   api.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
+  api.use('/webhooks/whatsapp', whatsappWebhookRouter);
   api.use('/auth', authRouter);
   api.use('/users', usersRouter);
   api.use('/businesses', businessesRouter);
