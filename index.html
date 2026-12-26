@@ -710,25 +710,22 @@
       </section>
 
       <section id="contact" class="pub-section reveal">
-        <div class="grid-2" style="align-items:start;">
+        <div class="grid-2" style="align-items:stretch;">
           <div>
             <div class="section-eyebrow">Contact</div>
             <h2 class="section-heading">Get in <span class="editorial-italic">Touch</span></h2>
-            <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.25rem;">Reach out to discuss enterprise onboarding, carrier integrations, or a guided walkthrough.</p>
-            <div class="card" style="display:flex;flex-direction:column;gap:0.65rem;font-size:0.87rem;">
-              <div><strong>Business Email:</strong> [Configurable Support Email]</div>
-              <div><strong>Office Location:</strong> [Configurable Enterprise Address]</div>
-              <div><strong>Hours:</strong> [Configurable Support Window]</div>
+            <p style="color:var(--muted);font-size:0.95rem;max-width:480px;">Have a question about RESQ? Dedicated support contact details will be announced here as the project evolves.</p>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:0.6rem;background:var(--ivory-card);border:1px solid var(--sand);">
+            <div style="font-size:0.74rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--terracotta);">Project Status</div>
+            <strong style="color:var(--olive);font-size:1.05rem;">Support channels coming soon</strong>
+            <p style="font-size:0.88rem;color:var(--muted);line-height:1.55;">RESQ is currently an independently operated student software project. In the meantime, you can explore the platform using Demo Mode or sign in to your workspace.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.55rem;margin-top:0.35rem;">
+              <button type="button" class="btn btn-soft btn-sm" onclick="enterDemo()">Try Demo</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="showView('signin')">Sign In</button>
             </div>
           </div>
-          <form class="card" onsubmit="handleContact(event)">
-            <div class="form-group"><label class="form-label">Name</label><input class="form-input" required maxlength="80" placeholder="Your name" /></div>
-            <div class="form-group"><label class="form-label">Business email</label><input class="form-input" type="email" required maxlength="120" placeholder="name@company.com" /></div>
-            <div class="form-group"><label class="form-label">Company</label><input class="form-input" required maxlength="120" placeholder="Company name" /></div>
-            <div class="form-group"><label class="form-label">Subject</label><input class="form-input" required maxlength="120" placeholder="How can we help?" /></div>
-            <div class="form-group"><label class="form-label">Message</label><textarea class="form-textarea" rows="3" required maxlength="2000" placeholder="Tell us about your order volume..."></textarea></div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Send message</button>
-          </form>
+          <!-- Future contact form placeholder: insert live <form> here once a backend mail endpoint is connected. -->
         </div>
       </section>
     </main>
@@ -1762,10 +1759,13 @@
       showToast('Exited Sample Demo.');
     }
 
-    function beginGoogleOAuth() {
+    async function beginGoogleOAuth() {
       if (resqAuthBusy) return;
       resqAuthBusy = true;
-      showToast('Redirecting to Google sign-in…');
+      showToast('Connecting to Google sign-in…');
+      try {
+        await fetch('https://resq-backend-esy0.onrender.com/health', { mode: 'no-cors' });
+      } catch (_) {}
       window.location.assign(`${API_BASE_URL}/auth/google`);
     }
 
@@ -2418,7 +2418,7 @@ function buildSidebarHTML(isMobile) {
     function handleGlobalSearch(val) { globalQuery = val; if (currentDashPage === 'shipments') renderShipments(val); }
     function changeDateRange(val) { dateRange = val; showToast(`Range updated: ${val} days`); }
     function togglePubMenu() { document.getElementById('pub-mobile-menu').classList.toggle('hidden'); }
-    function handleContact(e) { e.preventDefault(); e.target.reset(); showToast('Contact request received.'); }
+    
     function observeReveals() {
       const io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); } }), { threshold: 0.1 });
       document.querySelectorAll('#view-public .reveal').forEach(el => io.observe(el));
