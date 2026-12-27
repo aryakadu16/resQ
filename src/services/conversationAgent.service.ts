@@ -76,8 +76,10 @@ function extractDayOffset(text: string): number | undefined {
 
 function extractAddress(text: string): { line1?: string; landmark?: string; pincode?: string; invalidPincode?: string } {
   const validPin = text.match(/\b([1-9]\d{5})\b/);
-  const shortPin = !validPin ? text.match(/(?:pin(?:code)?|पिनकोड|பின்கோடு)[\s:]*([0-9]{4,5})\b/i) : null;
-
+  const shortPin = !validPin
+    ? text.match(/(?:pin(?:code)?|पिनकोड|பின்கோடு)[\s:]*([0-9]{4,5})\b/i) ||
+      text.match(/(?:,\s*|\s+)([1-9]\d{3,4})\b\s*$/)
+    : null;
   let line1: string | undefined;
   const lineMatch = text.match(/(?:It is|Full address:|Address galat hai\.|Ghar ka number missing tha\.|पता गलत है।|முகவரி தவறு\.)\s*([^,]+(?:,\s*[^,]+){1,2}?)(?=,\s*(?:near|landmark|SBI ATM|Reliance Fresh|Hanuman temple|Government school|பின்கோடு|पिनकोड|pin\b|pincode\b|\d{5,6})|$)/i);
   if (lineMatch) line1 = lineMatch[1].trim();
@@ -172,7 +174,19 @@ export function processCustomerTurn(state: AgentState, messageText: string): Age
 
   next.language = detectLanguage(text, next.language);
 
-  // 1. STOP always wins immediately
+  // 1. Abusive customer — close politely with zero write-back (checked before STOP_RE so "stop wasting my time" does not trigger opt-out)
+  if (ABUSE_RE.test(text)) {
+    next.stage = 'CLOSED';
+    next.humanTakeover = true;
+    return {
+      reply: 'I am sorry for the inconvenience. I will close this chat now. You may reach our operations support team if you need assistance.',
+      action: 'close_politely',
+      shouldWriteTms: false,
+      state: next,
+    };
+  }
+
+  // 2. STOP always wins immediately for opt-out requests
   if (STOP_RE.test(text)) {
     next.optedOut = true;
     next.stage = 'CLOSED';
@@ -183,18 +197,6 @@ export function processCustomerTurn(state: AgentState, messageText: string): Age
         ? 'நீங்கள் தானியங்கி செய்திகளிலிருந்து நீக்கப்பட்டுவிட்டீர்கள்.'
         : 'You have been opted out. We will not send any further messages.';
     return { reply, action: 'opt_out', shouldWriteTms: true, state: next };
-  }
-
-  // 2. Abusive customer — close politely with zero write-back
-  if (ABUSE_RE.test(text)) {
-    next.stage = 'CLOSED';
-    next.humanTakeover = true;
-    return {
-      reply: 'I am sorry for the inconvenience. I will close this chat now. You may reach our operations support team if you need assistance.',
-      action: 'close_politely',
-      shouldWriteTms: false,
-      state: next,
-    };
   }
 
   // 3. Discount / refund request — never promise discounts or refunds
@@ -219,7 +221,7 @@ export function processCustomerTurn(state: AgentState, messageText: string): Age
 
   // 5. Confirmation turn for a pending validated action
   if (next.stage === 'AWAITING_CONFIRM' && next.pendingAction && CONFIRM_RE.test(text)) {
-    next.stage = 'CLOSED';
+  next.stage = 'CLOSED';
     return {
       reply: `Confirmed. We are processing your ${next.pendingAction.replace('_', ' ')} request for ${next.awb}.`,
       action: next.pendingAction,
