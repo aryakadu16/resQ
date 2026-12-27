@@ -95,7 +95,12 @@ describe('Phase 7 — Complete Shipment Timeline Integration', () => {
     };
     const writer = new SafeTmsWriteService(mockFail);
 
-    await expect(writer.bookReattempt('AWB701', '2026-12-26', 'morning', 'test', true)).rejects.toThrow();
+    const tomorrow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+if (tomorrow.getUTCDay() === 0) tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+const targetDate = tomorrow.toISOString().slice(0, 10);
+
+await expect(writer.bookReattempt('AWB701', targetDate, 'morning', 'test', true)).rejects.toThrow();
 
     const events = await getShipmentTimeline('AWB701');
     const types = events.map((e: { eventType: string }) => e.eventType);
