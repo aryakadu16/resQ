@@ -39,7 +39,7 @@
     <button type="submit">Send</button>
   </form>
   <script>
-    const API_BASE = 'https://resq-backend-esy0.onrender.com/api/public/chat';
+    const API_BASE = 'https://resq-backend-esy0.onrender.com/api/v1/public/chat';
     const token = new URLSearchParams(location.search).get('token') || '';
     const chat = document.getElementById('chat');
     const statusEl = document.getElementById('status');
