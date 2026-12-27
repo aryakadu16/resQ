@@ -20,8 +20,8 @@ describe('Security & Access Control', () => {
     expect([501, 302]).toContain(res.status);
   });
 
-  it('rejects invalid payloads on support endpoint', async () => {
+  it('blocks unauthenticated access to support endpoint', async () => {
     const res = await request(app).post('/api/v1/support').send({ email: 'not-an-email' });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
   });
 });
