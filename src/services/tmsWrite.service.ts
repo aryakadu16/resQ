@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { prisma } from '../database/prisma';
 import { logger } from '../config/logger';
 import { DelliveryApiError, DelliveryTmsClient, SlotType } from './dellivery.client';
+import { recordShipmentTimelineEvent, TimelineEventType } from './shipmentTimeline.service';
 
 export const ALLOWED_SLOTS: ReadonlySet<string> = new Set(['morning', 'afternoon', 'evening']);
 
@@ -78,7 +79,22 @@ export interface WriteOperationRecord {
 // In-memory store used when no database session is attached (e.g., eval harness / unit tests).
 const memoryIdempotencyStore = new Map<string, WriteOperationRecord>();
 
+function mapActionToTimelineEvent(action: WriteOperationRecord['action']): TimelineEventType {
+  switch (action) {
+    case 'REATTEMPT':
+      return 'REATTEMPT_CONFIRMED';
+    case 'ADDRESS_UPDATE':
+      return 'ADDRESS_CORRECTION_CONFIRMED';
+    case 'PREPAID':
+      return 'PREPAID_CONVERSION';
+    case 'RTO':
+      return 'RTO_INITIATED';
+    case 'OPT_OUT':
+      return 'CUSTOMER_OPTED_OUT';
+  }
+}
 export class SafeTmsWriteService {
+  
   constructor(private readonly client: DelliveryTmsClient) {}
 
   private async reconcileShipment(awb: string, action: WriteOperationRecord['action']): Promise<boolean> {
@@ -104,53 +120,127 @@ export class SafeTmsWriteService {
     sender: (idempotencyKey: string) => Promise<Record<string, unknown>>
   ): Promise<WriteOperationRecord> {
     const idempotencyKey = buildStableIdempotencyKey(awb, action, discriminator);
-    const existing = memoryIdempotencyStore.get(idempotencyKey);
-    if (existing && existing.status === 'CONFIRMED') {
-      return existing;
+
+    if (persistToDb) {
+      const existing = await prisma.tmsIdempotencyRecord.findUnique({ where: { idempotencyKey } });
+      if (existing) {
+        if (existing.status === 'CONFIRMED') {
+          return {
+            idempotencyKey,
+            awb,
+            action,
+            status: 'CONFIRMED',
+            response: (existing.responseJson as Record<string, unknown>) ?? undefined,
+          };
+        }
+        if (existing.status === 'AMBIGUOUS' || existing.status === 'PENDING') {
+          throw new Error(
+            `TMS write for ${awb} (${action}) has ambiguous or in-flight status (${existing.status}); refusing duplicate call until reconciled.`
+          );
+        }
+      }
+
+      try {
+        await prisma.tmsIdempotencyRecord.create({
+          data: { idempotencyKey, awb, action, status: 'PENDING' },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          throw new Error(`Concurrent duplicate TMS write detected for ${awb} (${action}).`);
+        }
+        throw err;
+      }
+    } else {
+      const mem = memoryIdempotencyStore.get(idempotencyKey);
+      if (mem && mem.status === 'CONFIRMED') return mem;
     }
 
     const record: WriteOperationRecord = { idempotencyKey, awb, action, status: 'PENDING' };
-    memoryIdempotencyStore.set(idempotencyKey, record);
-
-    if (persistToDb) {
-      try {
-        await prisma.auditEvent.create({
-          data: {
-            actorType: 'system',
-            actionType: `TMS_WRITE_PENDING_${action}`,
-            shipmentRef: awb,
-            outcome: 'success',
-            metadata: { idempotencyKey, action },
-          },
-        });
-      } catch (err) {
-        logger.warn({ err, awb, action }, 'Could not persist pre-write audit record; continuing with idempotency key');
-      }
-    }
+    if (!persistToDb) memoryIdempotencyStore.set(idempotencyKey, record);
 
     try {
       const response = await sender(idempotencyKey);
       record.status = 'CONFIRMED';
       record.response = response;
-      memoryIdempotencyStore.set(idempotencyKey, record);
+
+      if (persistToDb) {
+        await prisma.tmsIdempotencyRecord.update({
+          where: { idempotencyKey },
+          data: { status: 'CONFIRMED', responseJson: response as any, errorMessage: null },
+        });
+        await recordShipmentTimelineEvent({
+          shipmentRef: awb,
+          eventType: mapActionToTimelineEvent(action),
+          actorType: 'system',
+          dedupDiscriminator: idempotencyKey,
+          metadata: { action, idempotencyKey },
+        });
+      } else {
+        memoryIdempotencyStore.set(idempotencyKey, record);
+      }
+
       return record;
     } catch (err: any) {
-      if (err instanceof DelliveryApiError && (err.isTimeout || err.isAmbiguous)) {
+      const isAmbiguous = err instanceof DelliveryApiError && (err.isTimeout || err.isAmbiguous);
+      if (isAmbiguous) {
         const reconciled = await this.reconcileShipment(awb, action);
         if (reconciled) {
           record.status = 'CONFIRMED';
           record.response = { reconciled: true };
-          memoryIdempotencyStore.set(idempotencyKey, record);
+          if (persistToDb) {
+            await prisma.tmsIdempotencyRecord.update({
+              where: { idempotencyKey },
+              data: { status: 'CONFIRMED', responseJson: { reconciled: true }, errorMessage: null },
+            });
+            await recordShipmentTimelineEvent({
+              shipmentRef: awb,
+              eventType: mapActionToTimelineEvent(action),
+              actorType: 'system',
+              dedupDiscriminator: `${idempotencyKey}:reconciled`,
+              metadata: { action, reconciled: true },
+            });
+          } else {
+            memoryIdempotencyStore.set(idempotencyKey, record);
+          }
           return record;
         }
         record.status = 'AMBIGUOUS';
         record.error = err.message;
-        memoryIdempotencyStore.set(idempotencyKey, record);
+        if (persistToDb) {
+          await prisma.tmsIdempotencyRecord.update({
+            where: { idempotencyKey },
+            data: { status: 'AMBIGUOUS', errorMessage: err.message },
+          });
+          await recordShipmentTimelineEvent({
+            shipmentRef: awb,
+            eventType: 'TMS_WRITEBACK_AMBIGUOUS',
+            actorType: 'system',
+            dedupDiscriminator: `${idempotencyKey}:ambiguous`,
+            metadata: { action, error: err.message },
+          });
+        } else {
+          memoryIdempotencyStore.set(idempotencyKey, record);
+        }
         throw err;
       }
+
       record.status = 'FAILED';
       record.error = err?.message || 'TMS write failed';
-      memoryIdempotencyStore.set(idempotencyKey, record);
+      if (persistToDb) {
+        await prisma.tmsIdempotencyRecord.update({
+          where: { idempotencyKey },
+          data: { status: 'FAILED', errorMessage: record.error },
+        });
+        await recordShipmentTimelineEvent({
+          shipmentRef: awb,
+          eventType: 'TMS_WRITEBACK_FAILED',
+          actorType: 'system',
+          dedupDiscriminator: `${idempotencyKey}:failed`,
+          metadata: { action, error: record.error ?? 'unknown' },
+        });
+      } else {
+        memoryIdempotencyStore.set(idempotencyKey, record);
+      }
       throw err;
     }
   }

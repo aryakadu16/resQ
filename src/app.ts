@@ -27,6 +27,7 @@ import { teamRouter } from './modules/team/invitations.routes';
 import { assistantRouter } from './modules/assistant/assistant.routes';
 import { evalRouter } from './modules/eval/eval.routes';
 import { whatsappWebhookRouter } from './modules/webhooks/whatsapp.routes';
+import { customerChatPublicRouter, customerChatCompanyRouter } from './modules/customerChat/customerChat.routes';
 
 export function createApp() {
   const app = express();
@@ -71,6 +72,8 @@ export function createApp() {
   api.use('/ndr', ndrRouter);
   api.use('/customers', customersRouter);
   api.use('/conversations', conversationsRouter);
+  api.use('/conversations', customerChatCompanyRouter);
+  api.use('/public/chat', customerChatPublicRouter);
   api.use('/recovery', recoveryRouter);
   api.use('/analytics', analyticsRouter);
   api.use('/integrations', integrationsRouter);

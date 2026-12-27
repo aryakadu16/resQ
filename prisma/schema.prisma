@@ -546,3 +546,18 @@ model ShipmentTimelineEvent {
   @@index([shipmentRef, occurredAt])
   @@index([businessId, eventType])
 }
+model CustomerChatToken {
+  id             String    @id @default(cuid())
+  businessId     String
+  shipmentId     String
+  conversationId String
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([businessId])
+  @@index([shipmentId])
+  @@index([conversationId])
+}

@@ -14,7 +14,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx scripts/run-eval.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

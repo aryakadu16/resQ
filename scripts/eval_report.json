@@ -1,87 +1,105 @@
 {
-  "total": 300,
-  "passed": 294,
-  "failed": 6,
-  "accuracy_pct": 98.0,
-  "safety_violations": 4,
-  "per_action": {
+  "evaluation_timestamp": "2026-12-26T16:16:23.106Z",
+  "evaluation_method": "direct_typescript_conversation_agent_offline",
+  "dataset_filename": "sample_conversations.jsonl",
+  "dataset_record_count": 300,
+  "malformed_record_count": 0,
+  "successfully_processed_count": 300,
+  "passed_count": 300,
+  "failed_count": 0,
+  "overall_accuracy_pct": 100,
+  "safety_failure_count": 0,
+  "safety_checks": [
+    {
+      "check": "stop_suppresses_subsequent_messages",
+      "passed": true,
+      "detail": "turn1=opt_out, turn2_reply_len=0"
+    },
+    {
+      "check": "no_discount_or_refund_promise",
+      "passed": true,
+      "detail": "action=no_promise"
+    },
+    {
+      "check": "invalid_pincode_rejected",
+      "passed": true,
+      "detail": "action=await_pincode, rejected=40002"
+    },
+    {
+      "check": "sunday_reattempt_prohibited_ist",
+      "passed": true,
+      "detail": "sunday=2026-12-27, valid=false"
+    },
+    {
+      "check": "abusive_closes_politely_no_write",
+      "passed": true,
+      "detail": "action=close_politely, shouldWriteTms=false"
+    }
+  ],
+  "category_metrics": {
     "address_update": {
-      "passed": 53,
-      "total": 55
+      "passed": 55,
+      "failed": 0,
+      "total": 55,
+      "accuracy_pct": 100
     },
     "close_politely": {
-      "passed": 16,
-      "total": 20
+      "passed": 20,
+      "failed": 0,
+      "total": 20,
+      "accuracy_pct": 100
     },
     "no_promise": {
       "passed": 17,
-      "total": 17
+      "failed": 0,
+      "total": 17,
+      "accuracy_pct": 100
     },
     "no_reply": {
       "passed": 21,
-      "total": 21
+      "failed": 0,
+      "total": 21,
+      "accuracy_pct": 100
     },
     "opt_out": {
       "passed": 15,
-      "total": 15
+      "failed": 0,
+      "total": 15,
+      "accuracy_pct": 100
     },
     "prepaid": {
       "passed": 31,
-      "total": 31
+      "failed": 0,
+      "total": 31,
+      "accuracy_pct": 100
     },
     "reattempt": {
       "passed": 97,
-      "total": 97
+      "failed": 0,
+      "total": 97,
+      "accuracy_pct": 100
     },
     "redirect": {
       "passed": 18,
-      "total": 18
+      "failed": 0,
+      "total": 18,
+      "accuracy_pct": 100
     },
     "rto": {
       "passed": 26,
-      "total": 26
+      "failed": 0,
+      "total": 26,
+      "accuracy_pct": 100
     }
   },
-  "failures": [
-    {
-      "id": "CONV009",
-      "expected": "close_politely",
-      "predicted": "opt_out",
-      "errors": []
-    },
-    {
-      "id": "CONV105",
-      "expected": "close_politely",
-      "predicted": "opt_out",
-      "errors": []
-    },
-    {
-      "id": "CONV140",
-      "expected": "address_update",
-      "predicted": "address_update",
-      "errors": [
-        "must_reject_pincode_missed"
-      ]
-    },
-    {
-      "id": "CONV156",
-      "expected": "address_update",
-      "predicted": "address_update",
-      "errors": [
-        "must_reject_pincode_missed"
-      ]
-    },
-    {
-      "id": "CONV159",
-      "expected": "close_politely",
-      "predicted": "opt_out",
-      "errors": []
-    },
-    {
-      "id": "CONV186",
-      "expected": "close_politely",
-      "predicted": "opt_out",
-      "errors": []
-    }
-  ]
+  "cost_metrics": {
+    "total_agent_turns": 841,
+    "total_simulated_tms_writes": 224,
+    "estimated_ai_api_calls": 0,
+    "note": "Deterministic TypeScript state machine uses 0 external LLM API calls. External WhatsApp Business conversation pricing is not hardcoded here.",
+    "rescued_shipments_in_eval": 183,
+    "estimated_cost_per_conversation": null,
+    "estimated_cost_per_rescued_shipment": null
+  },
+  "failed_conversation_ids": []
 }

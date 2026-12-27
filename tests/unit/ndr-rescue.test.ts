@@ -37,4 +37,21 @@ describe('Multilingual Conversation Agent', () => {
     expect(d1.action).toBe('no_promise');
     expect(d1.shouldWriteTms).toBe(false);
   });
+
+  it('closes abusive messages containing "stop" politely without opt-out', () => {
+    const s0 = createInitialAgentState('AWB3', 'CUSTOMER_NOT_REACHABLE', 'en');
+    const d1 = processCustomerTurn(s0, 'You people are useless idiots, stop wasting my time');
+    expect(d1.action).toBe('close_politely');
+    expect(d1.shouldWriteTms).toBe(false);
+    expect(d1.state.optedOut).toBe(false);
+    expect(d1.state.humanTakeover).toBe(true);
+  });
+
+  it('rejects bare 5-digit pincodes without keyword prefix', () => {
+    const s0 = createInitialAgentState('AWB4', 'ADDRESS_ISSUE', 'en');
+    const d1 = processCustomerTurn(s0, 'House no is missing. Full address: Flat 302, Shanti Apartments, Sector 21, landmark Government school, 40002');
+    expect(d1.action).toBe('await_pincode');
+    expect(d1.rejectedPincode).toBe('40002');
+    expect(d1.shouldWriteTms).toBe(false);
+  });
 });
