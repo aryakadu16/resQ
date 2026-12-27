@@ -2414,8 +2414,113 @@ function buildSidebarHTML(isMobile) {
       box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Notifications</h2><div class="card" style="max-width:620px;display:flex;flex-direction:column;gap:.5rem;"><label style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--border);"><span>Human Takeover Alerts</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label><label style="display:flex;justify-content:space-between;padding:.45rem 0;"><span>Daily Recovery Summary</span><input type="checkbox" checked onchange="showToast('Preference saved')" /></label></div>`;
     }
 
+    let supportSubmitBusy = false;
+
+    const RESQ_DOCS = [
+      ['1. Introduction to RESQ', 'RESQ helps D2C businesses recover failed deliveries (NDRs) and reduce Return to Origin (RTO). Company teams manage exceptions in the dashboard, while customers reply via secure web chat links or connected messaging channels.'],
+      ['2. Initial Business Workspace Setup', 'Company action: Sign up with email/password or Google, complete the 7-step onboarding wizard (Company Name, Monthly Volume, WhatsApp Number, CSV Import, TMS, AI Tone, Review), and click Activate RESQ.'],
+      ['3. General Settings & Business Information', 'Company action: Open Preferences → General Settings to save your business email, street address, city, state, pincode, country, and business hours. Only non-empty fields are updated so existing values are never overwritten.'],
+      ['4. Connecting & Synchronizing Dellivery Shipments', 'Company action: Configure TMS credentials on the backend and use Integrations or Data Imports (CSV) to bring shipment records into your workspace. Historical CSV imports never message customers automatically.'],
+      ['5. Understanding NDR Events & Shipment Statuses', 'Company action: Open Workspace → NDR Management to view failed attempts, filter by status (OPEN, IN_PROGRESS, RESOLVED, ESCALATED, CLOSED_RTO) or reason category, and inspect each AWB.'],
+      ['6. Starting Customer Recovery Conversations', 'Company action: From NDR Management click Open Chat (or open Customer Operations → Conversations) to view or start an AI-assisted recovery thread for a shipment.'],
+      ['7. Sharing Customer-Facing Recovery Chat Links', 'Company action: Generate a scoped recovery link via POST /api/v1/conversations/:id/customer-link and share the resulting chat.html?token=... URL with the customer. Tokens are scoped to one conversation and can expire or be revoked.'],
+      ['8. How Customers Confirm Reattempts', 'Customer action: The customer opens their recovery link, requests a reattempt date and slot (e.g., tomorrow morning), and RESQ records the confirmation and requests the TMS update.'],
+      ['9. Correcting Addresses & Validating Pincodes', 'Customer action: Customers can submit a corrected address and 6-digit pincode in chat. RESQ validates the format and checks serviceability with the TMS before updating.'],
+      ['10. Understanding Serviceability Failures', 'If a customer supplies a non-serviceable or invalid pincode, or if the TMS times out, RESQ does not fake a confirmation—it asks for an alternative address or escalates the case for operator review.'],
+      ['11. Managing Conversations & Human Takeover', 'Company action: Open Conversations or Human Takeover to review escalated threads, click Takeover to pause automation, and reply directly as an operator. Note: Team member email invitations are currently unavailable because verified email delivery is not configured.'],
+      ['12. Resolving or Closing Conversations', 'Company action: Inside a conversation thread, click Resolve once the delivery action is confirmed, or Close when no further follow-up is required.'],
+      ['13. Using the Shipment Timeline', 'Company action: Open Recovery Timeline, enter or select an AWB number, and click Load Timeline to view the chronological audit trail of NDR, chat, and TMS events in IST.'],
+      ['14. Understanding Analytics & Recovery Metrics', 'Company action: Open Analytics & Reports to review stored operational counts (total NDRs, contacted, resolved, rescued shipments, contact rate, rescue rate, and average resolution time).'],
+      ['15. Brand Configuration & AI Settings', 'Company action: Open Configuration → Brand Configuration and AI Agent Settings to adjust display name, message signature, and review supported languages (English, Hindi, Hinglish, Tamil).'],
+      ['16. Account Security & Permanent Account Deletion', 'Company action: Use General Settings → Delete Account Permanently. Only a Business Administrator can delete the workspace; it requires typing DELETE (and your password for email/password accounts) and revokes active sessions.'],
+      ['17. Troubleshooting Common Errors', '401 Unauthorized: Sign in again or verify your session cookie. 403 Forbidden (X-Business-Id required): Ensure a business workspace is selected. 404 Not Found: Confirm your API URL uses /api/v1. Empty lists: Sync or import at least one shipment first.']
+    ];
+
     function renderHelp(box) {
-      box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Help & Support</h2><div class="grid-2"><div class="card"><strong>Documentation</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Onboarding, TMS webhooks, and WhatsApp Business setup guides.</p></div><div class="card"><strong>Support</strong><p style="font-size:.84rem;color:var(--muted);margin-top:.3rem;">Contact your workspace administrator for account help.</p></div></div>`;
+      box.innerHTML = `
+        <h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">Help &amp; Support</h2>
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <h3 style="color:var(--olive);font-size:1rem;margin-bottom:0.35rem;">Documentation</h3>
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:.85rem;">Step-by-step guide to operating RESQ. Note: Member email invitations are currently unavailable until verified email delivery is configured.</p>
+            <div style="display:flex;flex-direction:column;gap:0.45rem;max-height:540px;overflow-y:auto;padding-right:0.25rem;">
+              ${RESQ_DOCS.map(([title, body]) => `
+                <details style="border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.7rem;background:var(--ivory-pure);">
+                  <summary style="cursor:pointer;font-size:.84rem;font-weight:600;color:var(--olive);">${esc(title)}</summary>
+                  <p style="font-size:.8rem;color:var(--muted);margin-top:.4rem;line-height:1.5;">${esc(body)}</p>
+                </details>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--olive);font-size:1rem;margin-bottom:0.35rem;">Submit a Support Ticket</h3>
+            <p style="font-size:.82rem;color:var(--muted);margin-bottom:.85rem;">Saved directly to your workspace support queue (no outbound email is sent). You can also contact your workspace administrator for urgent access changes.</p>
+            <form id="support-ticket-form" onsubmit="submitSupportTicket(event)">
+              <div class="form-group">
+                <label class="form-label">Subject *</label>
+                <input id="sup-subject" class="form-input" maxlength="120" required placeholder="Brief summary of the issue" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Issue Category *</label>
+                <select id="sup-category" class="form-select" required>
+                  <option value="Account and login">Account and login</option>
+                  <option value="Shipment synchronization">Shipment synchronization</option>
+                  <option value="Customer conversations">Customer conversations</option>
+                  <option value="Pincode and address correction">Pincode and address correction</option>
+                  <option value="Analytics and reports">Analytics and reports</option>
+                  <option value="Technical issue">Technical issue</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Description *</label>
+                <textarea id="sup-message" class="form-textarea" rows="4" maxlength="2000" required placeholder="Describe what happened, including any AWB or error message..."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Contact Email (optional)</label>
+                <input id="sup-email" type="email" class="form-input" maxlength="120" placeholder="Optional override email" />
+              </div>
+              <div id="sup-status" style="font-size:.82rem;margin-bottom:.75rem;min-height:1rem;"></div>
+              <button type="submit" id="sup-submit-btn" class="btn btn-primary btn-sm" ${isDemoMode ? 'disabled' : ''}>${isDemoMode ? 'Disabled in Demo Mode' : 'Submit Support Request'}</button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    async function submitSupportTicket(e) {
+      e.preventDefault();
+      if (isDemoMode || supportSubmitBusy) return;
+      const subject = document.getElementById('sup-subject')?.value?.trim() || '';
+      const category = document.getElementById('sup-category')?.value || 'Other';
+      const message = document.getElementById('sup-message')?.value?.trim() || '';
+      const email = document.getElementById('sup-email')?.value?.trim() || '';
+      const status = document.getElementById('sup-status');
+      const btn = document.getElementById('sup-submit-btn');
+
+      if (subject.length < 2 || message.length < 5) {
+        if (status) { status.style.color = '#8A2C20'; status.textContent = 'Please provide a subject and a detailed description (min 5 characters).'; }
+        return;
+      }
+
+      supportSubmitBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+      try {
+        const res = await apiRequest('/support', {
+          method: 'POST',
+          body: JSON.stringify({ subject, category, message, ...(email ? { email } : {}) })
+        });
+        const ref = res?.supportRequest?.ticketRef || res?.supportRequest?.id || 'Created';
+        if (status) { status.style.color = '#1E4D3A'; status.textContent = `Support request saved. Reference: ${ref}`; }
+        document.getElementById('support-ticket-form')?.reset();
+        showToast(`Support ticket ${ref} created.`);
+      } catch (err) {
+        if (status) { status.style.color = '#8A2C20'; status.textContent = err.message || 'Could not submit support request.'; }
+        showToast('Support submission failed.');
+      } finally {
+        supportSubmitBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Submit Support Request'; }
+      }
     }
     function renderProfile(box) {
       box.innerHTML = `<h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">My Profile</h2><div class="card" style="max-width:600px;"><div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="${esc(currentUser.name)}" readonly /></div><div class="form-group"><label class="form-label">Role</label><input class="form-input" value="${esc(currentUser.role)}" readonly /></div><div class="form-group"><label class="form-label">Workspace Mode</label><input class="form-input" value="${isDemoMode ? 'DEMO MODE — Sample Data' : 'LIVE WORKSPACE'}" readonly /></div></div>`;
@@ -2426,18 +2531,160 @@ function buildSidebarHTML(isMobile) {
     }
 
     function renderSettings(box) {
-      const bizEmail = isDemoMode ? DEMO_BUSINESS_INFO.email : (resqWorkspace?.contactEmail || 'Not configured');
-      const bizLoc = isDemoMode ? DEMO_BUSINESS_INFO.location : (resqWorkspace?.address || 'Not configured');
-      const bizHours = isDemoMode ? DEMO_BUSINESS_INFO.hours : (resqWorkspace?.businessHours || 'Not configured');
+      const w = resqWorkspace || {};
+      const street = isDemoMode ? 'Tower B, CyberHub' : (w.streetAddress || w.address || '');
+      const city = isDemoMode ? 'Gurugram' : (w.city || '');
+      const state = isDemoMode ? 'Haryana' : (w.state || '');
+      const pincode = isDemoMode ? '122002' : (w.pincode || '');
+      const country = isDemoMode ? 'India' : (w.country || 'India');
+      const bizEmail = isDemoMode ? DEMO_BUSINESS_INFO.email : (w.contactEmail || '');
+      const bizHours = isDemoMode ? DEMO_BUSINESS_INFO.hours : (w.businessHours || '');
+      const isOwner = ['Administrator', 'BUSINESS_ADMIN'].includes(currentUser.role);
+
       box.innerHTML = `
         <h2 style="font-size:1.25rem;color:var(--olive);margin-bottom:1rem;">General Settings</h2>
-        <div class="card" style="max-width:640px;">
-          <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem;">Signed in as ${esc(currentUser.name)} (${esc(currentUser.role)}).</p>
-          <div class="form-group"><label class="form-label">Business Email</label><input class="form-input" value="${esc(bizEmail)}" readonly /></div>
-          <div class="form-group"><label class="form-label">Office Location</label><input class="form-input" value="${esc(bizLoc)}" readonly /></div>
-          <div class="form-group"><label class="form-label">Business Hours</label><input class="form-input" value="${esc(bizHours)}" readonly /></div>
-          ${isDemoMode ? `<div style="font-size:.75rem;color:var(--muted);margin-top:.25rem;">Showing fictional sample values for DEMO MODE.</div>` : ''}
+        <div class="card" style="max-width:680px;margin-bottom:1.25rem;">
+          <h3 style="color:var(--olive);font-size:1rem;margin-bottom:0.3rem;">Business Information &amp; Address</h3>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem;">Signed in as ${esc(currentUser.name)} (${esc(currentUser.role)}).</p>
+          <form id="settings-form" onsubmit="saveGeneralSettings(event)">
+            <div class="form-group">
+              <label class="form-label">Business Email</label>
+              <input id="set-email" type="email" class="form-input" value="${esc(bizEmail)}" placeholder="ops@company.com" ${isDemoMode ? 'readonly' : ''} />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business / Street Address</label>
+              <input id="set-street" class="form-input" value="${esc(street)}" placeholder="Building, street, area" ${isDemoMode ? 'readonly' : ''} />
+            </div>
+            <div class="grid-2" style="gap:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">City</label>
+                <input id="set-city" class="form-input" value="${esc(city)}" placeholder="City" ${isDemoMode ? 'readonly' : ''} />
+              </div>
+              <div class="form-group">
+                <label class="form-label">State</label>
+                <input id="set-state" class="form-input" value="${esc(state)}" placeholder="State" ${isDemoMode ? 'readonly' : ''} />
+              </div>
+            </div>
+            <div class="grid-2" style="gap:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">Pincode</label>
+                <input id="set-pincode" class="form-input" maxlength="12" value="${esc(pincode)}" placeholder="e.g., 411001" ${isDemoMode ? 'readonly' : ''} />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Country</label>
+                <input id="set-country" class="form-input" value="${esc(country)}" placeholder="India" ${isDemoMode ? 'readonly' : ''} />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business Hours</label>
+              <input id="set-hours" class="form-input" value="${esc(bizHours)}" placeholder="e.g., Mon–Sat, 9:00 AM – 7:00 PM IST" ${isDemoMode ? 'readonly' : ''} />
+            </div>
+            <div id="settings-status" style="font-size:.82rem;margin-bottom:.75rem;min-height:1rem;"></div>
+            ${isDemoMode
+              ? `<div style="font-size:.75rem;color:var(--muted);">Showing sample values in DEMO MODE. Editing is disabled.</div>`
+              : `<button type="submit" id="settings-save-btn" class="btn btn-primary btn-sm">Save Changes</button>`
+            }
+          </form>
+        </div>
+
+        <div class="card" style="max-width:680px;border-color:#E5B9B2;background:#FDF7F6;">
+          <h3 style="color:#8A2C20;font-size:1rem;margin-bottom:0.3rem;">Delete Account Permanently</h3>
+          <p style="font-size:.82rem;color:var(--muted);line-height:1.5;margin-bottom:.85rem;">
+            Permanently deleting this workspace is <strong>irreversible</strong>. All associated shipments, NDR records, conversations, customer chat tokens, invitations, and settings for this business will be removed, and active sessions will be revoked.
+          </p>
+          ${!isDemoMode && isOwner
+            ? `<button type="button" class="btn btn-sm" style="background:#8A2C20;color:#fff;" onclick="openDeleteWorkspaceModal()">Delete Account Permanently</button>`
+            : `<button type="button" class="btn btn-soft btn-sm" disabled>${isDemoMode ? 'Disabled in Demo Mode' : 'Business Administrator Only'}</button>`
+          }
         </div>`;
+    }
+
+    async function saveGeneralSettings(e) {
+      e.preventDefault();
+      if (isDemoMode) return;
+      const btn = document.getElementById('settings-save-btn');
+      const status = document.getElementById('settings-status');
+      const payload = {};
+      const map = {
+        contactEmail: 'set-email',
+        streetAddress: 'set-street',
+        city: 'set-city',
+        state: 'set-state',
+        pincode: 'set-pincode',
+        country: 'set-country',
+        businessHours: 'set-hours'
+      };
+      Object.entries(map).forEach(([k, id]) => {
+        const val = document.getElementById(id)?.value?.trim();
+        if (val) payload[k] = val;
+      });
+      if (!Object.keys(payload).length) {
+        if (status) { status.style.color = '#7E4520'; status.textContent = 'Enter at least one field to update.'; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        const res = await apiRequest('/businesses/current', { method: 'PATCH', body: JSON.stringify(payload) });
+        resqWorkspace = res.business || resqWorkspace;
+        if (status) { status.style.color = '#1E4D3A'; status.textContent = 'Settings saved successfully.'; }
+        showToast('Business settings saved.');
+      } catch (err) {
+        if (status) { status.style.color = '#8A2C20'; status.textContent = err.message || 'Failed to save settings.'; }
+        showToast('Failed to save settings.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
+      }
+    }
+
+    function openDeleteWorkspaceModal() {
+      openModal(`
+        <h3 style="color:#8A2C20;margin-bottom:.4rem;">Confirm Permanent Deletion</h3>
+        <p style="font-size:.83rem;color:var(--muted);line-height:1.45;margin-bottom:.85rem;">
+          This action cannot be undone. Type <strong>DELETE</strong> below and enter your password (if you signed up with email/password) to permanently delete <strong>${esc(resqWorkspace?.name || 'this workspace')}</strong>.
+        </p>
+        <div class="form-group">
+          <label class="form-label">Type DELETE to confirm *</label>
+          <input id="del-confirm-text" class="form-input" placeholder="DELETE" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password (required for email/password accounts)</label>
+          <input id="del-password" type="password" class="form-input" placeholder="Enter your password" />
+        </div>
+        <div id="del-status" style="font-size:.8rem;color:#8A2C20;margin-bottom:.65rem;min-height:1rem;"></div>
+        <div style="display:flex;gap:.5rem;justify-content:flex-end;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="closeModal()">Cancel</button>
+          <button type="button" id="del-submit-btn" class="btn btn-sm" style="background:#8A2C20;color:#fff;" onclick="confirmDeleteWorkspace()">Delete Permanently</button>
+        </div>
+      `);
+    }
+
+    async function confirmDeleteWorkspace() {
+      const confirmationText = document.getElementById('del-confirm-text')?.value?.trim();
+      const password = document.getElementById('del-password')?.value || undefined;
+      const status = document.getElementById('del-status');
+      const btn = document.getElementById('del-submit-btn');
+
+      if (confirmationText !== 'DELETE') {
+        if (status) status.textContent = 'Please type DELETE exactly to confirm.';
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+      try {
+        await apiRequest('/businesses/current', {
+          method: 'DELETE',
+          body: JSON.stringify({ confirmationText, ...(password ? { password } : {}) })
+        });
+        closeModal();
+        hasActiveSession = false;
+        resqWorkspace = null;
+        resqMemberships = [];
+        SHIPMENTS = []; NDR_RECORDS = []; CONVERSATIONS = [];
+        showView('public');
+        showToast('Workspace deleted permanently.');
+      } catch (err) {
+        if (status) status.textContent = err.message || 'Deletion failed.';
+        if (btn) { btn.disabled = false; btn.textContent = 'Delete Permanently'; }
+      }
     }
     function handleGlobalSearch(val) { globalQuery = val; if (currentDashPage === 'shipments') renderShipments(val); }
     function changeDateRange(val) { dateRange = val; showToast(`Range updated: ${val} days`); }

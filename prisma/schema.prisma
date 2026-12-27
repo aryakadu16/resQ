@@ -151,6 +151,7 @@ model Session {
   revokedAt DateTime?
   userAgent String?
   ipAddress String?
+  
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -180,6 +181,12 @@ model Business {
   contactEmail       String?
   contactPhone       String?
   address            String?
+  streetAddress      String?
+  city               String?
+  state              String?
+  pincode            String?
+  country            String?          @default("India")
+  businessHours      String?
   industry           String?
   monthlyOrderVolume String?
   currency           String           @default("INR")
@@ -487,10 +494,12 @@ model Notification {
 
 model SupportRequest {
   id         String   @id @default(cuid())
+  ticketRef  String?  @unique
   businessId String?
   userId     String?
   name       String
   email      String
+  category   String   @default("Other")
   subject    String
   message    String
   status     String   @default("open")
